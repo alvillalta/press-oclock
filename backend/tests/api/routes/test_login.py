@@ -49,34 +49,39 @@ def test_use_access_token(
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
-    with (
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
-    ):
-        email = "test@example.com"
+    email = settings.EMAIL_TEST_USER
+    # Se parchea donde la ruta lo importa: parchear app.utils.send_email no la afectaría
+    with patch("app.api.routes.login.send_email") as send_email:
         r = client.post(
             f"{settings.API_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
         )
-        assert r.status_code == 200
-        assert r.json() == {
-            "message": "If that email is registered, we sent a password recovery link"
-        }
+
+    assert r.status_code == 200
+    assert r.json() == {
+        "message": "If that email is registered, we sent a password recovery link"
+    }
+    send_email.assert_called_once()
+    assert send_email.call_args.kwargs["email_to"] == email
+    assert "/reset-password?token=" in send_email.call_args.kwargs["html_content"]
 
 
 def test_recovery_password_user_not_exits(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
-    r = client.post(
-        f"{settings.API_STR}/password-recovery/{email}",
-        headers=normal_user_token_headers,
-    )
+    with patch("app.api.routes.login.send_email") as send_email:
+        r = client.post(
+            f"{settings.API_STR}/password-recovery/{email}",
+            headers=normal_user_token_headers,
+        )
+
     # Should return 200 with generic message to prevent email enumeration attacks
     assert r.status_code == 200
     assert r.json() == {
         "message": "If that email is registered, we sent a password recovery link"
     }
+    send_email.assert_not_called()
 
 
 def test_reset_password(client: TestClient, db: Session) -> None:

@@ -1,4 +1,3 @@
-import asyncio
 from types import SimpleNamespace
 from typing import Any
 
@@ -45,7 +44,8 @@ class FakeStorageClient:
         return self.bucket
 
 
-def test_injected_client_handles_storage_operations_without_credentials(
+@pytest.mark.anyio
+async def test_injected_client_handles_storage_operations_without_credentials(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "SUPABASE_STORAGE_URL", None)
@@ -62,13 +62,11 @@ def test_injected_client_handles_storage_operations_without_credentials(
     client.storage = SimpleNamespace(from_=client.storage_from)
     storage = AttachmentStorage(client)  # type: ignore[arg-type]
 
-    asyncio.run(storage.upload("folder/file.pdf", b"payload", "application/pdf"))
-    asyncio.run(storage.remove(["folder/file.pdf"]))
-    downloaded = asyncio.run(storage.download("folder/file.pdf"))
-    signed_url = asyncio.run(
-        storage.create_signed_url(
-            "folder/file.pdf", download_filename="report final.pdf"
-        )
+    await storage.upload("folder/file.pdf", b"payload", "application/pdf")
+    await storage.remove(["folder/file.pdf"])
+    downloaded = await storage.download("folder/file.pdf")
+    signed_url = await storage.create_signed_url(
+        "folder/file.pdf", download_filename="report final.pdf"
     )
 
     assert downloaded == b"file contents"
@@ -97,7 +95,8 @@ def test_injected_client_handles_storage_operations_without_credentials(
     ]
 
 
-def test_storage_uses_central_client_provider(
+@pytest.mark.anyio
+async def test_storage_uses_central_client_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "SUPABASE_STORAGE_URL", None)
@@ -117,8 +116,8 @@ def test_storage_uses_central_client_provider(
     monkeypatch.setattr(attachment_storage, "get_supabase_storage_client", get_client)
     storage = AttachmentStorage()
 
-    asyncio.run(storage.download("folder/file.pdf"))
-    asyncio.run(storage.download("folder/file.pdf"))
+    await storage.download("folder/file.pdf")
+    await storage.download("folder/file.pdf")
 
     assert provider_calls == 1
     assert client.bucket_names == ["test-bucket"] * 2

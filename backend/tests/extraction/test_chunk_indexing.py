@@ -5,21 +5,8 @@ from app import crud
 from app.core.config import settings
 from app.extraction.chunk_indexing import ChunkIndexingService
 from app.models import Chunk, ChunkBase, ChunkCreate, Source
+from tests.utils.fakes import FakeEmbeddingService
 from tests.utils.user import create_random_user
-
-
-class FakeEmbeddingService:
-    async def generate_chunk_embeddings(
-        self, chunks: list[ChunkBase]
-    ) -> list[ChunkCreate]:
-        return [
-            ChunkCreate(
-                content=chunk.content,
-                position=chunk.position,
-                embedding=[0.0] * settings.EMBEDDING_DIMENSIONS,
-            )
-            for chunk in chunks
-        ]
 
 
 def _create_source_with_chunk(db: Session) -> tuple[Source, Chunk]:

@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from app import crud
 from app.core.config import settings
+from app.integrations import openai_client
 from app.models import ChunkCreate, Mail
 from app.rag import rag_agent as agent_module
 from app.rag import rag_tools as tools_module
@@ -138,33 +139,36 @@ def create_mail_with_chunk(db: Session, user_id: UUID, content: str) -> Mail:
     return mail
 
 
-def test_agent_is_created_with_langchain(
+def test_agent_is_compiled_once_with_langchain(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        agent_module,
-        "get_agent_model",
-        lambda: ChatOpenAI(
-            api_key=SecretStr("test-key"),
-            model="gpt-4o-mini",
-        ),
-    )
+    model_calls = 0
 
-    agent = agent_module.get_rag_agent()
+    def get_agent_model() -> ChatOpenAI:
+        nonlocal model_calls
+        model_calls += 1
+        return ChatOpenAI(api_key=SecretStr("test-key"), model="gpt-4o-mini")
 
-    assert agent is not None
+    monkeypatch.setattr(agent_module, "get_agent_model", get_agent_model)
+
+    first_agent = agent_module.get_rag_agent()
+    second_agent = agent_module.get_rag_agent()
+
+    # La caché evita recompilar el grafo de LangChain en cada petición
+    assert first_agent is second_agent
+    assert model_calls == 1
 
 
 def test_agent_model_is_configured_for_tool_calls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-key")
-    agent_module.get_agent_model.cache_clear()
+    openai_client.get_agent_model.cache_clear()
 
     try:
-        model = agent_module.get_agent_model()
+        model = openai_client.get_agent_model()
     finally:
-        agent_module.get_agent_model.cache_clear()
+        openai_client.get_agent_model.cache_clear()
 
     assert model.temperature == 0.1
     assert model.max_retries == 1

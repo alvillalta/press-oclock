@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage
 
 from app.extraction import extraction
 from app.extraction.extraction import (
+    ExtractionDecodingError,
     ImageExtractionError,
     MarkItDownExtractionError,
     extract_file_text,
@@ -20,6 +21,29 @@ PPTX_MIME_TYPE = (
     "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 )
 XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("mime_type", ["text/plain", "text/markdown", "text/x-markdown"])
+async def test_text_mime_types_share_the_same_extractor(mime_type: str) -> None:
+    assert await extract_file_text(mime_type, b"# Heading\n\nBody") == "# Heading\n\nBody"
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_strips_utf8_bom() -> None:
+    assert await extract_file_text("text/plain", b"\xef\xbb\xbfcontent") == "content"
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_rejects_invalid_utf8() -> None:
+    with pytest.raises(ExtractionDecodingError):
+        await extract_file_text("text/plain", b"\xff")
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_rejects_unimplemented_mime_type() -> None:
+    with pytest.raises(ValueError, match="No text extraction flow implemented"):
+        await extract_file_text("application/zip", b"x")
 
 
 @pytest.mark.anyio

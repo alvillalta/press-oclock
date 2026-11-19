@@ -38,24 +38,27 @@ def test_get_users_normal_user_me(
 def test_create_user_new_email(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
+    email = random_email()
+    password = random_lower_string()
+    data = {"email": email, "password": password}
+    # La ruta solo envía el correo si hay SMTP configurado; send_email se parchea donde la ruta lo importa
     with (
-        patch("app.utils.send_email", return_value=None),
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("app.api.routes.users.send_email") as send_email,
     ):
-        email = random_email()
-        password = random_lower_string()
-        data = {"email": email, "password": password}
         r = client.post(
             f"{settings.API_STR}/users/",
             headers=superuser_token_headers,
             json=data,
         )
-        assert 200 <= r.status_code < 300
-        created_user = r.json()
-        user = crud.get_user_by_email(session=db, email=email)
-        assert user
-        assert user.email == created_user["email"]
+
+    assert 200 <= r.status_code < 300
+    created_user = r.json()
+    user = crud.get_user_by_email(session=db, email=email)
+    assert user
+    assert user.email == created_user["email"]
+    send_email.assert_called_once()
+    assert send_email.call_args.kwargs["email_to"] == email
 
 
 def test_get_existing_user_as_superuser(

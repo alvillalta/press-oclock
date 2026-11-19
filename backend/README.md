@@ -44,7 +44,7 @@ Modify or add SQLModel models for data and SQL tables in `./backend/app/models.p
 
 There are already configurations in place to run the backend through the VS Code debugger, so that you can use breakpoints, pause and explore variables, etc.
 
-The setup is also already configured so you can run the tests through the VS Code Python tests tab.
+You can also run the tests through the VS Code Python tests tab, choosing Pytest and the `backend` folder, but only while the test database is running (see [Backend tests](#backend-tests)). Without it, the tests stop with a message telling you how to start it.
 
 ## Docker Compose Override
 
@@ -124,7 +124,7 @@ When you finish, remove the test database from the repository root:
 docker compose -f compose.test.yml down -v
 ```
 
-The tests load their configuration from `./backend/tests/test.env` and abort if the database is not a local one whose name ends in `_test`. Modify and add tests to `./backend/tests/`.
+The tests load their configuration from `./backend/tests/test.env` and abort if the database is not a local one whose name ends in `_test`. Variables exported in your shell take precedence over `test.env`, so the tests also block OpenAI, TypeSafe, Supabase Storage and email sending: a test that tries to use one fails and asks for a fake. Modify and add tests to `./backend/tests/`, following the structure of `./backend/app/`.
 
 If you use GitHub Actions the tests will run automatically.
 

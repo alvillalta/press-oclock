@@ -23,18 +23,17 @@ class FakeClassifier:
         return SimpleNamespace(nouls={"is_spam": SimpleNamespace(noul=self.noul)})
 
 
-def test_answer_nouls_returns_probabilities(
+@pytest.mark.anyio
+async def test_answer_nouls_returns_probabilities(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     classifier = FakeClassifier(0.8)
     monkeypatch.setattr(typesafe_client, "get_typesafe_classifier", lambda: classifier)
     client = typesafe_client.TypeSafeJevClient()
 
-    result = asyncio.run(
-        client.answer_nouls(
-            state={"body": "A substantive message."},
-            questions={"is_spam": Noul(instructions="Is this spam?")},
-        )
+    result = await client.answer_nouls(
+        state={"body": "A substantive message."},
+        questions={"is_spam": Noul(instructions="Is this spam?")},
     )
 
     assert result == {"is_spam": 0.8}
@@ -43,7 +42,8 @@ def test_answer_nouls_returns_probabilities(
     assert set(classifier.request["questions"]) == {"is_spam"}
 
 
-def test_answer_nouls_retries_with_linear_backoff(
+@pytest.mark.anyio
+async def test_answer_nouls_retries_with_linear_backoff(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     classifier = FakeClassifier(0.8, failures=2)
@@ -56,11 +56,9 @@ def test_answer_nouls_retries_with_linear_backoff(
     monkeypatch.setattr(typesafe_client, "get_typesafe_classifier", lambda: classifier)
     client = typesafe_client.TypeSafeJevClient()
 
-    result = asyncio.run(
-        client.answer_nouls(
-            state={"body": "A substantive message."},
-            questions={"is_spam": Noul(instructions="Is this spam?")},
-        )
+    result = await client.answer_nouls(
+        state={"body": "A substantive message."},
+        questions={"is_spam": Noul(instructions="Is this spam?")},
     )
 
     assert result == {"is_spam": 0.8}
@@ -68,7 +66,8 @@ def test_answer_nouls_retries_with_linear_backoff(
     assert delays == [1.0, 2.0]
 
 
-def test_answer_nouls_raises_after_two_retries(
+@pytest.mark.anyio
+async def test_answer_nouls_raises_after_two_retries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     classifier = FakeClassifier(0.8, failures=3)
@@ -82,11 +81,9 @@ def test_answer_nouls_raises_after_two_retries(
     client = typesafe_client.TypeSafeJevClient()
 
     with pytest.raises(RuntimeError, match="Jev unavailable"):
-        asyncio.run(
-            client.answer_nouls(
-                state={"body": "A substantive message."},
-                questions={"is_spam": Noul(instructions="Is this spam?")},
-            )
+        await client.answer_nouls(
+            state={"body": "A substantive message."},
+            questions={"is_spam": Noul(instructions="Is this spam?")},
         )
 
     assert classifier.calls == 3

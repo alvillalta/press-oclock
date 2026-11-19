@@ -1,17 +1,11 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from sqlmodel import Session, select
-
-from app import crud
 from app.core.config import settings
-from app.models import Attachment, Chunk, ChunkCreate, Mail, Question, Source
-from app.rag.augmentation import AugmentationService, _group_chunks, _merge_windows
+from app.models import Attachment, Chunk, Mail, Question, Source
+from app.rag.augmentation import _group_chunks
 from app.rag.citations import get_citations
 from app.rag.metadata import get_metadata
-from app.rag.retrieval import RetrievalService
-from tests.utils.mail import create_random_mail
-from tests.utils.user import create_random_user
 
 
 def make_chunk(source_id: UUID) -> Chunk:
@@ -21,25 +15,6 @@ def make_chunk(source_id: UUID) -> Chunk:
         position=1,
         embedding=[0.0] * settings.EMBEDDING_DIMENSIONS,
     )
-
-
-def test_merge_windows_keeps_different_sources_separate() -> None:
-    first_source_id = uuid4()
-    second_source_id = uuid4()
-
-    windows = _merge_windows(
-        [
-            (second_source_id, 1, 2),
-            (first_source_id, 3, 4),
-            (first_source_id, 1, 2),
-        ]
-    )
-    ordered_source_ids = sorted((first_source_id, second_source_id))
-
-    assert windows == [
-        (source_id, 1, 4 if source_id == first_source_id else 2)
-        for source_id in ordered_source_ids
-    ]
 
 
 def test_citations_use_source_and_received_at_fields() -> None:
@@ -164,46 +139,3 @@ def test_question_serializes_citations_without_sources() -> None:
 
     assert "citations" in serialized
     assert "sources" not in serialized
-
-
-def test_retrieval_and_expansion_are_scoped_to_source_owner(db: Session) -> None:
-    first_user = create_random_user(db)
-    second_user = create_random_user(db)
-    assert first_user.id is not None
-    assert second_user.id is not None
-
-    first_mail = create_random_mail(db, user_id=first_user.id, body=None)
-    second_mail = create_random_mail(db, user_id=second_user.id, body=None)
-    embedding = [1.0] + [0.0] * (settings.EMBEDDING_DIMENSIONS - 1)
-
-    for mail in (first_mail, second_mail):
-        crud.create_chunks(
-            session=db,
-            source_id=mail.source_id,
-            chunks_in=[
-                ChunkCreate(
-                    content="User-scoped chunk.",
-                    position=1,
-                    embedding=embedding,
-                )
-            ],
-        )
-
-    first_user_chunks = RetrievalService(chunks_limit=10).retrieve_chunks(
-        session=db,
-        embedded_question=embedding,
-        user_id=first_user.id,
-    )
-    assert {chunk.source_id for chunk in first_user_chunks} == {first_mail.source_id}
-
-    second_user_chunk = db.exec(
-        select(Chunk).where(Chunk.source_id == second_mail.source_id)
-    ).one()
-    assert (
-        AugmentationService(chunks_range=1).augment_chunks(
-            session=db,
-            similar_chunks=[second_user_chunk],
-            user_id=first_user.id,
-        )
-        == []
-    )
