@@ -251,7 +251,7 @@ function Dashboard() {
                           {source.content}
                         </p>
                         <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                          <p>origin: {source.origin || "-"}</p>
+                          <p>origen: {source.origin || "-"}</p>
                           {Object.entries(source.details)
                             .filter(
                               ([key]) =>

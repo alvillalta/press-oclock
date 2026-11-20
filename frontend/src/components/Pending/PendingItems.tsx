@@ -12,11 +12,11 @@ const PendingItems = () => (
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead>Sender</TableHead>
-        <TableHead>Subject</TableHead>
-        <TableHead>Received</TableHead>
+        <TableHead>Remitente</TableHead>
+        <TableHead>Asunto</TableHead>
+        <TableHead>Recibido</TableHead>
         <TableHead>
-          <span className="sr-only">Actions</span>
+          <span className="sr-only">Acciones</span>
         </TableHead>
       </TableRow>
     </TableHeader>

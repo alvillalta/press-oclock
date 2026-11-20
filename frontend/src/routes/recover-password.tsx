@@ -25,7 +25,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({
-  email: z.email(),
+  email: z.email({ message: "Email no válido" }),
 })
 
 type FormData = z.infer<typeof formSchema>
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recover Password - Press O'clock",
+        title: "Recuperar contraseña - Press O'clock",
       },
     ],
   }),
@@ -66,7 +66,9 @@ function RecoverPassword() {
   const mutation = useMutation({
     mutationFn: recoverPassword,
     onSuccess: () => {
-      showSuccessToast("Password recovery email sent successfully")
+      showSuccessToast(
+        "Te hemos enviado un correo para recuperar la contraseña",
+      )
       form.reset()
     },
     onError: handleError.bind(showErrorToast),
@@ -85,7 +87,7 @@ function RecoverPassword() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Password Recovery</h1>
+            <h1 className="text-2xl font-bold">Recuperar contraseña</h1>
           </div>
 
           <div className="grid gap-4">
@@ -98,7 +100,7 @@ function RecoverPassword() {
                   <FormControl>
                     <Input
                       data-testid="email-input"
-                      placeholder="user@example.com"
+                      placeholder="usuario@ejemplo.com"
                       type="email"
                       {...field}
                     />
@@ -113,14 +115,14 @@ function RecoverPassword() {
               className="w-full"
               loading={mutation.isPending}
             >
-              Continue
+              Continuar
             </LoadingButton>
           </div>
 
           <div className="text-center text-sm">
-            Remember your password?{" "}
+            ¿Olvidaste tu contraseña?{" "}
             <RouterLink to="/login" className="underline underline-offset-4">
-              Log in
+              Inicia sesión
             </RouterLink>
           </div>
         </form>

@@ -37,7 +37,7 @@ const DeleteItem = ({ id, onSuccess }: DeleteItemProps) => {
   const mutation = useMutation({
     mutationFn: deleteItem,
     onSuccess: () => {
-      showSuccessToast("The mail was deleted successfully")
+      showSuccessToast("El correo se eliminó correctamente")
       setIsOpen(false)
       onSuccess()
     },
@@ -61,22 +61,22 @@ const DeleteItem = ({ id, onSuccess }: DeleteItemProps) => {
         onClick={() => setIsOpen(true)}
       >
         <Trash2 />
-        Delete Mail
+        Eliminar correo
       </DropdownMenuItem>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Delete Mail</DialogTitle>
+            <DialogTitle>Eliminar correo</DialogTitle>
             <DialogDescription>
-              This mail will be permanently deleted. Are you sure? You will not
-              be able to undo this action.
+              Este correo se eliminará permanentemente. ¿Estás seguro? No podrás
+              deshacer esta acción.
             </DialogDescription>
           </DialogHeader>
 
           <DialogFooter className="mt-4">
             <DialogClose asChild>
               <Button variant="outline" disabled={mutation.isPending}>
-                Cancel
+                Cancelar
               </Button>
             </DialogClose>
             <LoadingButton
@@ -84,7 +84,7 @@ const DeleteItem = ({ id, onSuccess }: DeleteItemProps) => {
               type="submit"
               loading={mutation.isPending}
             >
-              Delete
+              Eliminar
             </LoadingButton>
           </DialogFooter>
         </form>

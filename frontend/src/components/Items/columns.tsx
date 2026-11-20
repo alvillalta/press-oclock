@@ -8,14 +8,14 @@ import { ItemActionsMenu } from "./ItemActionsMenu"
 export const columns: ColumnDef<MailPublic>[] = [
   {
     accessorKey: "sender",
-    header: "Sender",
+    header: "Remitente",
     cell: ({ row }) => (
       <span className="font-medium">{row.original.sender}</span>
     ),
   },
   {
     accessorKey: "subject",
-    header: "Subject",
+    header: "Asunto",
     cell: ({ row }) => {
       const subject = row.original.subject
       return (
@@ -26,12 +26,12 @@ export const columns: ColumnDef<MailPublic>[] = [
               !subject && "italic",
             )}
           >
-            {subject || "No subject"}
+            {subject || "Sin asunto"}
           </span>
           {row.original.has_attachments && (
-            <span title="Has attachments">
+            <span title="Adjuntos">
               <Paperclip
-                aria-label="Has attachments"
+                aria-label="Adjuntos"
                 className="size-4 shrink-0 text-muted-foreground"
               />
             </span>
@@ -42,7 +42,7 @@ export const columns: ColumnDef<MailPublic>[] = [
   },
   {
     accessorKey: "received_at",
-    header: "Received",
+    header: "Recibido",
     cell: ({ row }) => (
       <span className="text-muted-foreground">
         {new Date(row.original.received_at).toLocaleString()}
@@ -51,7 +51,7 @@ export const columns: ColumnDef<MailPublic>[] = [
   },
   {
     id: "actions",
-    header: () => <span className="sr-only">Actions</span>,
+    header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
         <ItemActionsMenu item={row.original} />

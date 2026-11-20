@@ -39,9 +39,9 @@ function ItemsTableContent() {
         <div className="mb-4 rounded-full bg-muted p-4">
           <Search className="h-8 w-8 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold">You don't have any mails yet</h3>
+        <h3 className="text-lg font-semibold">Todavía no tienes correos</h3>
         <p className="text-muted-foreground">
-          Ingest a new mail to get started
+          Aparecerán aquí en cuanto recibas el primero
         </p>
       </div>
     )

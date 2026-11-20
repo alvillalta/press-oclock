@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_layout/items/$mailId")({
   head: () => ({
     meta: [
       {
-        title: "Mail Detail - Press O'clock",
+        title: "Detalle del correo - Press O'clock",
       },
     ],
   }),
@@ -28,7 +28,7 @@ function MailDetailPage() {
   return (
     <article className="mx-auto w-full max-w-4xl rounded-2xl border border-border bg-card px-6 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
-        {mail.subject || "No subject"}
+        {mail.subject || "Sin asunto"}
       </h1>
 
       <div className="mt-4 flex items-start justify-between gap-4 border-b border-border pb-4 text-sm text-muted-foreground">
