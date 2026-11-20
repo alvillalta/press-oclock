@@ -16,3 +16,13 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  mailcatcher:
+    # Solo lo usan los tests e2e; los del backend bloquean el envío de correo
+    profiles:
+      - e2e
+    image: schickling/mailcatcher
+    # Puertos distintos de los del MailCatcher de desarrollo para poder tener los dos levantados
+    ports:
+      - "127.0.0.1:1081:1080"
+      - "127.0.0.1:1026:1025"

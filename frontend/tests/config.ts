@@ -5,7 +5,13 @@ import dotenv from "dotenv"
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-dotenv.config({ path: path.join(__dirname, "../../.env") })
+// Mismo fichero que los tests del backend: los e2e nunca deben leer el .env real
+export const backendTestEnvFile = path.join(
+  __dirname,
+  "../../backend/tests/test.env",
+)
+
+dotenv.config({ path: backendTestEnvFile, quiet: true })
 
 function getEnvVar(name: string): string {
   const value = process.env[name]
@@ -17,3 +23,12 @@ function getEnvVar(name: string): string {
 
 export const firstSuperuser = getEnvVar("FIRST_SUPERUSER")
 export const firstSuperuserPassword = getEnvVar("FIRST_SUPERUSER_PASSWORD")
+
+// Puertos propios para no reutilizar por error el backend o el Vite de desarrollo.
+// 127.0.0.1 y no localhost: en Windows localhost prueba antes ::1
+export const backendPort = 8001
+export const frontendPort = 5174
+export const mailcatcherSmtpPort = 1026
+export const backendUrl = `http://127.0.0.1:${backendPort}`
+export const frontendUrl = `http://127.0.0.1:${frontendPort}`
+export const mailcatcherUrl = "http://127.0.0.1:1081"

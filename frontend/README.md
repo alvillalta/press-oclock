@@ -92,19 +92,29 @@ The frontend code is structured as follows:
 
 ## End-to-End Testing with Playwright
 
-> **Paused.** Do not run the end-to-end tests (`bun run test`, `bun run test:ui`, `bunx playwright test`) until they have their own test database.
+Run the end-to-end tests from the repository root with:
 
-The tests in `frontend/tests/` come from the original template and are paused while the interface is in development:
+```bash
+bash scripts/test-e2e.sh
+# Arguments are passed to Playwright, for example:
+bash scripts/test-e2e.sh --ui
+bash scripts/test-e2e.sh tests/login.spec.ts
+```
 
-* The `Playwright Tests` workflow only runs when triggered manually from GitHub Actions.
-* The `playwright` service in `compose.override.yml` only starts with `--profile e2e`.
+Do not run them with `bun run test`, `bun run test:ui` or `bunx playwright test` directly: those commands do not start the test database.
 
-**Why they are paused:** the tests run against the `backend` service of `compose.yml`, which loads the real `.env`. If that file points to Supabase, the tests create and delete users in the real database (`admin.spec.ts` deletes users).
+**How they are isolated from the real `.env`:**
 
-### Pending work before resuming them
+* `scripts/test-e2e.sh` starts the disposable database (`db-test`) and a MailCatcher from `compose.test.yml` (profile `e2e`), and removes them when the tests finish.
+* `playwright.config.ts` starts its own backend on port `8001` and its own Vite on port `5174`, so it never reuses the development servers. The backend reads `backend/tests/test.env` through `TEST_ENV_FILE`.
+* Before running the migrations, `backend/scripts/prestart-e2e.sh` aborts if the database is not a local one ending in `_test`, with the same guard as the backend tests.
+* `frontend/tests/config.ts` reads the superuser credentials from `backend/tests/test.env`.
 
-* **Isolated database:** run the `backend` service with a test configuration and a disposable database during the end-to-end tests, like the backend tests do with `backend/tests/test.env` and `compose.test.yml`.
-* **Test credentials:** `frontend/tests/config.ts` reads `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` from the real `.env`. Read them from a test configuration instead.
+The end-to-end tests share the test database with the backend tests: do not run both suites at the same time.
+
+### Pending work
+
+* **CI:** the `Playwright Tests` workflow and the `playwright` service in `compose.override.yml` still use the old setup with the real `.env`. The workflow only runs when triggered manually from GitHub Actions, and the service only starts with `--profile e2e`.
 * **Tests for this project's features:** the current tests only cover what the template provides: login, sign up, password recovery, user settings and user administration. There are no tests for mails (`/items`) or questions.
 * **Review against the template:** this project started from commit `38302d7` (2026-05-29) of the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template). List what has changed upstream in the end-to-end setup since then:
 

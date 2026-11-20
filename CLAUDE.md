@@ -47,7 +47,7 @@ Style guide for working in this repository. These are defaults: an explicit inst
 
 - Before reporting work as done, run the linter and type checker for the code you touched and fix what they report.
 - Never claim something works without having checked it. If a check was skipped or failed, say so.
-- Do not run the Playwright end-to-end tests (`bun run test`, `bun run test:ui`, `bunx playwright test`) until they have their own test database: the backend they use loads the real `.env`. See `frontend/README.md`.
+- Run the Playwright end-to-end tests only with `bash scripts/test-e2e.sh`, which starts their test database. Never run `bun run test`, `bun run test:ui` or `bunx playwright test` directly, and never at the same time as the backend tests: both suites share the test database. See `frontend/README.md`.
 
 ```bash
 # Backend: lint, format, types
