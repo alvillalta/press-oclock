@@ -1,6 +1,6 @@
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -33,7 +33,7 @@ async def test_finalize_ingestion_rejects_pending_attachments(db: Session) -> No
         user_id=user.id,
         external_id="msg-pending-1",
         sender="sender@example.com",
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         subject="Pending attachment",
         body="Body",
     )
@@ -61,9 +61,7 @@ async def test_finalize_ingestion_rejects_pending_attachments(db: Session) -> No
     persisted_stage = db.get(MailStage, stage_id)
     assert persisted_stage is not None
     assert persisted_stage.status == "receiving"
-    assert db.exec(
-        select(Mail).where(Mail.external_id == "msg-pending-1")
-    ).all() == []
+    assert db.exec(select(Mail).where(Mail.external_id == "msg-pending-1")).all() == []
     assert db.get(AttachmentStage, attachment_stage_id) is not None
 
 
@@ -77,7 +75,7 @@ async def test_finalize_ingestion_is_idempotent_and_does_not_embed(
         user_id=user.id,
         external_id="msg-finalize-1",
         sender="sender@example.com",
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         subject="Finalized",
         body="Body persisted without embeddings",
     )
@@ -105,9 +103,7 @@ async def test_finalize_ingestion_is_idempotent_and_does_not_embed(
     assert second.finalized_in_this_call is False
     assert second.mail_id == first.mail_id
     db.expire_all()
-    mails = db.exec(
-        select(Mail).where(Mail.external_id == "msg-finalize-1")
-    ).all()
+    mails = db.exec(select(Mail).where(Mail.external_id == "msg-finalize-1")).all()
     assert len(mails) == 1
     assert mails[0].body == "Body persisted without embeddings"
 
@@ -121,11 +117,12 @@ async def test_persistence_error_after_upload_is_not_retried_as_storage_failure(
     monkeypatch.setattr(settings, "SUPABASE_STORAGE_URL", "https://storage.example")
     monkeypatch.setattr(settings, "SUPABASE_STORAGE_KEY", "test-key")
     storage = FakeAttachmentStorage()
+    # El fake imita solo los métodos de AttachmentStorage que usa el servicio
     service = MailIngestionService(session=db, storage=storage)  # type: ignore[arg-type]
     mail_in = MailStageCreate(
         external_id="msg-persist-err",
         sender="sender@example.com",
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         subject="Persist error",
         body=None,
     )
@@ -178,6 +175,7 @@ class FakeStorage:
 
 class IngestTestService(MailIngestionService):
     def __init__(self, triage: FakeTriageService) -> None:
+        # Fakes mínimos: los métodos que tocan sesión y Storage están sustituidos más abajo
         super().__init__(
             session=FakeSession(),  # type: ignore[arg-type]
             storage=FakeStorage(),  # type: ignore[arg-type]

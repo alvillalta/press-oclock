@@ -59,11 +59,11 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str = ""
     POSTGRES_DB: str = ""
-    SUPABASE_DATABASE_URL: str | None = None
+    SUPABASE_DATABASE_URL: PostgresDsn | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
+    def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:  # Espera una URL de Postgres
         if self.SUPABASE_DATABASE_URL:
             return self.SUPABASE_DATABASE_URL
         return PostgresDsn.build(
@@ -117,8 +117,10 @@ class Settings(BaseSettings):
     SUPABASE_STORAGE_BUCKET: str = "mail-attachments"
 
     OPENAI_API_KEY: str
-    EMBEDDING_DIMENSIONS: int = Field(default=1536, gt=0)  # Las dimensiones tienen que venir aquí para contratos con la base de datos, validaciones, etc. que son sensibles a sí algún día se cambia el valor 
-    
+    EMBEDDING_DIMENSIONS: int = Field(
+        default=1536, gt=0
+    )  # Las dimensiones tienen que venir aquí para contratos con la base de datos, validaciones, etc. que son sensibles a sí algún día se cambia el valor
+
     TYPESAFE_API_KEY: str
 
     # Validaciones

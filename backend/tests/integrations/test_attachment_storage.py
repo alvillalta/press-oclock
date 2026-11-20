@@ -38,6 +38,8 @@ class FakeStorageClient:
     def __init__(self, bucket: FakeBucket) -> None:
         self.bucket = bucket
         self.bucket_names: list[str] = []
+        # Reproduce la forma client.storage.from_(bucket) del cliente de Supabase
+        self.storage = SimpleNamespace(from_=self.storage_from)
 
     def storage_from(self, bucket_name: str) -> FakeBucket:
         self.bucket_names.append(bucket_name)
@@ -59,7 +61,7 @@ async def test_injected_client_handles_storage_operations_without_credentials(
 
     bucket = FakeBucket()
     client = FakeStorageClient(bucket)
-    client.storage = SimpleNamespace(from_=client.storage_from)
+    # El fake solo imita la parte del cliente de Supabase que usa AttachmentStorage
     storage = AttachmentStorage(client)  # type: ignore[arg-type]
 
     await storage.upload("folder/file.pdf", b"payload", "application/pdf")
@@ -105,7 +107,6 @@ async def test_storage_uses_central_client_provider(
 
     bucket = FakeBucket()
     client = FakeStorageClient(bucket)
-    client.storage = SimpleNamespace(from_=client.storage_from)
     provider_calls = 0
 
     def get_client() -> FakeStorageClient:

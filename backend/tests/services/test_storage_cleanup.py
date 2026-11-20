@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlmodel import Session, select
@@ -21,7 +21,9 @@ async def test_storage_cleanup_isolates_poison_record(db: Session) -> None:
     storage = FakeAttachmentStorage(poison_paths={poison_path})
 
     cleaned_count = await StorageCleanupService(
-        session=db, storage=storage  # type: ignore[arg-type]
+        session=db,
+        # El fake imita solo los métodos de AttachmentStorage que usa el servicio
+        storage=storage,  # type: ignore[arg-type]
     ).process_pending()
 
     # El lote falla por el veneno, pero el buen registro se limpia igualmente en el fallback
@@ -42,7 +44,10 @@ async def test_storage_cleanup_dead_letters_record_and_advances_queue(
     db.commit()
     storage = FakeAttachmentStorage(poison_paths={poison_path})
     service = StorageCleanupService(
-        session=db, storage=storage, max_attempts=3  # type: ignore[arg-type]
+        session=db,
+        # El fake imita solo los métodos de AttachmentStorage que usa el servicio
+        storage=storage,  # type: ignore[arg-type]
+        max_attempts=3,
     )
 
     for _ in range(3):
@@ -79,7 +84,9 @@ async def test_storage_cleanup_retries_per_record_when_batch_fails(
     storage = FakeAttachmentStorage(fail_batch=True)
 
     cleaned_count = await StorageCleanupService(
-        session=db, storage=storage  # type: ignore[arg-type]
+        session=db,
+        # El fake imita solo los métodos de AttachmentStorage que usa el servicio
+        storage=storage,  # type: ignore[arg-type]
     ).process_pending()
 
     # Si el lote falla pero cada registro por separado funciona, no se marca ningún intento
@@ -91,16 +98,27 @@ async def test_storage_cleanup_retries_per_record_when_batch_fails(
 
 async def test_storage_cleanup_continues_after_failed_batch(db: Session) -> None:
     poison_path = "mails/cleanup/poison"
-    good_paths = ["mails/cleanup/good-0", "mails/cleanup/good-1", "mails/cleanup/good-2"]
-    base_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    good_paths = [
+        "mails/cleanup/good-0",
+        "mails/cleanup/good-1",
+        "mails/cleanup/good-2",
+    ]
+    base_time = datetime(2026, 1, 1, tzinfo=UTC)
     # El veneno es el más antiguo; los buenos van después (created_at explícito para ordenar)
     db.add(StorageCleanup(storage_path=poison_path, created_at=base_time))
     for offset, path in enumerate(good_paths, start=1):
-        db.add(StorageCleanup(storage_path=path, created_at=base_time + timedelta(seconds=offset)))
+        db.add(
+            StorageCleanup(
+                storage_path=path, created_at=base_time + timedelta(seconds=offset)
+            )
+        )
     db.commit()
     storage = FakeAttachmentStorage(poison_paths={poison_path})
     service = StorageCleanupService(
-        session=db, storage=storage, limit=2  # type: ignore[arg-type]
+        session=db,
+        # El fake imita solo los métodos de AttachmentStorage que usa el servicio
+        storage=storage,  # type: ignore[arg-type]
+        limit=2,
     )
 
     cleaned_count = await service.process_pending()
@@ -123,9 +141,9 @@ async def test_expired_mail_stage_removes_staged_object(db: Session) -> None:
         external_id=f"exp-{uuid.uuid4().hex[:12]}",
         user_id=user.id,
         sender="sender@example.com",
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         status="receiving",
-        created_at=datetime.now(timezone.utc) - timedelta(days=2),
+        created_at=datetime.now(UTC) - timedelta(days=2),
     )
     db.add(stage)
     db.flush()
@@ -142,6 +160,7 @@ async def test_expired_mail_stage_removes_staged_object(db: Session) -> None:
     )
     db.commit()
     storage = FakeAttachmentStorage()
+    # El fake imita solo los métodos de AttachmentStorage que usa el servicio
     service = StorageCleanupService(session=db, storage=storage)  # type: ignore[arg-type]
 
     expired_count = await service.cleanup_expired_ingestions()
@@ -154,9 +173,7 @@ async def test_expired_mail_stage_removes_staged_object(db: Session) -> None:
     assert db.get(MailStage, stage.id) is None
     assert (
         db.exec(
-            select(AttachmentStage).where(
-                AttachmentStage.mail_stage_id == stage.id
-            )
+            select(AttachmentStage).where(AttachmentStage.mail_stage_id == stage.id)
         ).all()
         == []
     )

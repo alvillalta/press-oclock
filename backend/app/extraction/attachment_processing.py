@@ -125,7 +125,9 @@ class AttachmentProcessingService:
             raise LookupError("Attachment not found")
 
         source_id = attachment.source_id
-        has_text = bool(extraction.strip())  # Necesitamos este valor intermedio para indexar correctamente
+        has_text = bool(
+            extraction.strip()
+        )  # Necesitamos este valor intermedio para indexar correctamente
         attachment.extraction = extraction if has_text else ""
         attachment.extraction_status = "completed" if has_text else "empty"
         self.session.add(attachment)

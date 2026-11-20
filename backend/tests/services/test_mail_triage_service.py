@@ -61,6 +61,7 @@ class FakeJevClient:
 @pytest.mark.anyio
 async def test_mail_triage_service_skips_jev_for_an_empty_body() -> None:
     client = FakeJevClient(fail=True)
+    # El fake solo implementa answer_nouls, el único método del cliente que usa el servicio
     service = MailTriageService(client=client)  # type: ignore[arg-type]
 
     decision = await service.screen_mail(
@@ -75,6 +76,7 @@ async def test_mail_triage_service_skips_jev_for_an_empty_body() -> None:
 @pytest.mark.anyio
 async def test_mail_triage_service_fails_open_when_jev_fails() -> None:
     client = FakeJevClient(fail=True)
+    # El fake solo implementa answer_nouls, el único método del cliente que usa el servicio
     service = MailTriageService(client=client)  # type: ignore[arg-type]
 
     decision = await service.screen_mail(

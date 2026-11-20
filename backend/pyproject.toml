@@ -53,6 +53,11 @@ build-backend = "hatchling.build"
 strict = true
 exclude = ["venv", ".venv", "alembic"]
 
+# pgvector y openpyxl no publican información de tipos
+[[tool.mypy.overrides]]
+module = ["pgvector", "pgvector.*", "openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
+
 [tool.ruff]
 target-version = "py314"
 exclude = ["alembic"]
@@ -79,6 +84,9 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # TEST_ENV_FILE tiene que fijarse antes de importar app
 "tests/conftest.py" = ["E402"]
+# SQLModel resuelve las relaciones hacia modelos definidos más abajo a partir del texto de la
+# anotación: necesita list["Mail"] u Optional["Mail"], y no entiende "Mail | None"
+"app/models.py" = ["UP037", "UP045"]
 
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`.

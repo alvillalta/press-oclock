@@ -85,9 +85,7 @@ def test_update_user(db: Session) -> None:
     user_in = UserCreate(email=email, password=password, is_superuser=True)
     user = crud.create_user(session=db, user_create=user_in)
     new_password = random_lower_string()
-    user_in_update = UserUpdate(
-        email=email, password=new_password, is_superuser=True
-    )
+    user_in_update = UserUpdate(email=email, password=new_password, is_superuser=True)
     crud.update_user(session=db, db_user=user, user_in=user_in_update)
     user_2 = db.get(User, user.id)
     assert user_2

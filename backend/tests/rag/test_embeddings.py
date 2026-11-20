@@ -44,8 +44,12 @@ def test_chunk_embedding_requires_configured_dimension() -> None:
 
 
 def test_embedding_response_validator_rejects_wrong_dimension() -> None:
-    with pytest.raises(EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"):
-        embedding._validate_embedding_dimensions([0.0] * (settings.EMBEDDING_DIMENSIONS + 1))
+    with pytest.raises(
+        EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"
+    ):
+        embedding._validate_embedding_dimensions(
+            [0.0] * (settings.EMBEDDING_DIMENSIONS + 1)
+        )
 
 
 @pytest.mark.anyio
@@ -55,12 +59,12 @@ async def test_question_embedding_response_dimension_is_validated(
     monkeypatch.setattr(
         embedding,
         "get_embeddings_model",
-        lambda: fake_embeddings_model(
-            [0.0] * (settings.EMBEDDING_DIMENSIONS - 1)
-        ),
+        lambda: fake_embeddings_model([0.0] * (settings.EMBEDDING_DIMENSIONS - 1)),
     )
 
-    with pytest.raises(EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"):
+    with pytest.raises(
+        EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"
+    ):
         await EmbeddingService().generate_question_embedding("Question")
 
 
@@ -71,12 +75,12 @@ async def test_chunk_embedding_response_dimension_is_validated(
     monkeypatch.setattr(
         embedding,
         "get_embeddings_model",
-        lambda: fake_embeddings_model(
-            [0.0] * (settings.EMBEDDING_DIMENSIONS - 1)
-        ),
+        lambda: fake_embeddings_model([0.0] * (settings.EMBEDDING_DIMENSIONS - 1)),
     )
 
-    with pytest.raises(EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"):
+    with pytest.raises(
+        EmbeddingResponseError, match=f"{settings.EMBEDDING_DIMENSIONS} dimensions"
+    ):
         await EmbeddingService(
             batch_size=1,
             overlaped_characters=100,
@@ -128,9 +132,7 @@ async def test_question_embedding_wraps_provider_failure_without_retrying(
         lambda: SimpleNamespace(aembed_query=aembed_query),
     )
 
-    with pytest.raises(
-        RuntimeError, match="Question embedding failed"
-    ) as exc_info:
+    with pytest.raises(RuntimeError, match="Question embedding failed") as exc_info:
         await EmbeddingService().generate_question_embedding("Question")
 
     assert isinstance(exc_info.value.__cause__, RuntimeError)

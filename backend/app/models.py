@@ -14,7 +14,15 @@ def get_datetime_utc() -> datetime:
     return datetime.now(UTC)
 
 
+# SQLModel tipa sa_type como una clase, pero timezone=True obliga a pasar una instancia de DateTime para evaluarla.
+# Any permite pasarla sin que mypy la rechace; en ejecución SQLModel acepta ambas formas.
+DATETIME_WITH_TIMEZONE: Any = DateTime(timezone=True)
+# Mismo caso: Vector necesita una instancia con las dimensiones del embedding
+EMBEDDING_VECTOR: Any = Vector(settings.EMBEDDING_DIMENSIONS)
+
+
 # USER
+
 
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
@@ -35,7 +43,8 @@ class UserRegister(SQLModel):
 
 # Campos aceptados por el superusuario para poder editar un usuario (PATCH parcial)
 class UserUpdate(UserBase):
-    email: EmailStr | None = Field(default=None, max_length=255)
+    # El PATCH parcial permite omitir el email, aunque UserBase lo declare obligatorio
+    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore[assignment]
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
@@ -54,7 +63,7 @@ class User(UserBase, table=True):
     hashed_password: str
     created_at: datetime | None = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),  # type: ignore
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     mails: list["Mail"] = Relationship(back_populates="user", cascade_delete=True)
     questions: list["Question"] = Relationship(
@@ -64,17 +73,20 @@ class User(UserBase, table=True):
 
 class UserPublic(UserBase):
     """Propiedades a devolver vía API de un usuario."""
+
     id: uuid.UUID
     created_at: datetime | None = None
 
 
 class UsersPublic(SQLModel):
     """Propiedades a devolver vía API de varios usuarios."""
+
     data: list[UserPublic]
     count: int
 
 
 # SOURCE
+
 
 class Source(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -84,7 +96,7 @@ class Source(SQLModel, table=True):
     )
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     # Mail y Attachment son opcionales porque la Source solo puede ser de un tipo de manera que el otro no estará
     mail: Optional["Mail"] = Relationship(
@@ -98,6 +110,7 @@ class Source(SQLModel, table=True):
 
 class SourceCitation(SQLModel):
     """Propiedades a devolver vía API para la citación de fuentes en la respuesta a la pregunta de un usuario."""
+
     source_id: uuid.UUID
     origin: str
     content: str = Field(
@@ -109,12 +122,12 @@ class SourceCitation(SQLModel):
 
 
 # MAIL
-# No recibe external_id ni body por no mostrarlos en MailPublic que hereda este MailBase. 
+# No recibe external_id ni body por no mostrarlos en MailPublic que hereda este MailBase.
 # Esto también implica por qué los stages aparecen más adelante en este archivo dado que MailStagePublic sí muestra external_id (solo podría verlo el admin, no lo expone al usuario)
 class MailBase(SQLModel):
     subject: str | None = Field(default=None, max_length=255)
     sender: EmailStr = Field(max_length=255)
-    received_at: datetime = Field(sa_type=DateTime(timezone=True))
+    received_at: datetime = Field(sa_type=DATETIME_WITH_TIMEZONE)
 
 
 class MailCreate(MailBase):
@@ -139,7 +152,7 @@ class Mail(MailCreate, table=True):
     )
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     __table_args__ = (
         # Condición de refuerzo en la db para que un mismo usuario no pueda tener dos correos con el mismo external_id (Gmail los genera en función de la bandeja de entrada)
@@ -149,6 +162,7 @@ class Mail(MailCreate, table=True):
 
 class MailPublic(MailBase):
     """Propiedades a devolver vía API para la vista de lista de correos en frontend."""
+
     id: uuid.UUID
     user_id: uuid.UUID
     source_id: uuid.UUID
@@ -158,6 +172,7 @@ class MailPublic(MailBase):
 
 class AttachmentPublic(SQLModel):
     """Propiedades a devolver de Attachment."""
+
     id: uuid.UUID
     filename: str
     mime_type: str
@@ -167,11 +182,13 @@ class AttachmentPublic(SQLModel):
 
 class MailResponse(MailPublic):
     """Propiedades a devolver vía API para la vista de lista de correo individual."""
+
     body: str | None = None
     attachments: list[AttachmentPublic] = Field(default_factory=list)
 
 
 # ATTACHMENT
+
 
 class Attachment(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -192,17 +209,19 @@ class Attachment(SQLModel, table=True):
     extraction_status: str = Field(default="pending", max_length=30)
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
 
 
 class AttachmentSignedUrl(SQLModel):
     """Enlace de descarga del archivo de Supabase Storage a devolver vía API."""
+
     url: str
     expires_in: int
 
 
 # MAIL STAGE
+
 
 class MailStageCreate(MailCreate):
     """Propiedades a recibir vía API (hereda la base de MailCreate)"""
@@ -210,7 +229,8 @@ class MailStageCreate(MailCreate):
 
 class MailStage(MailStageCreate, table=True):
     """Base de ingesta temporal del correo sobre la que procesar los datos de entrada antes de guardar en la base de datos."""
-    __tablename__ = "mail_stage"  # SQL no convierte CamelCase a snake_case, hay que dárselo ya hecho para nombres compuestos
+
+    __tablename__ = "mail_stage"  # pyright: ignore[reportAssignmentType] -> # SQL no convierte CamelCase a snake_case, hay que ignorar el error para nombres compuestos.
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(
         foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
@@ -229,21 +249,25 @@ class MailStage(MailStageCreate, table=True):
     result_summary: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     __table_args__ = (
-        UniqueConstraint("user_id", "external_id", name="uq_mail_stage_user_external_id"),
+        UniqueConstraint(
+            "user_id", "external_id", name="uq_mail_stage_user_external_id"
+        ),
     )
 
 
 class FinalizedMailResult(SQLModel):
     """Resultado de la finalización de la ingesta de un correo finalize_ingestion()."""
+
     mail_id: uuid.UUID
     finalized_in_this_call: bool
 
 
 class MailStagePublic(SQLModel):
     """Propiedades a devolver de MailStage."""
+
     ingestion_id: uuid.UUID | None = None
     external_id: str
     status: str
@@ -252,9 +276,10 @@ class MailStagePublic(SQLModel):
 
 
 # ATTACHMENT UPLOAD
-# Data Transfer Object dedicado a gestionar la subida del archivo del adjunto 
+# Data Transfer Object dedicado a gestionar la subida del archivo del adjunto
 class AttachmentUpload(SQLModel):
     """Adjunto ya leído desde la capa HTTP, listo para el staging en la base de datos."""
+
     external_id: str
     filename: str
     mime_type: str
@@ -265,9 +290,11 @@ class AttachmentUpload(SQLModel):
 
 # ATTACHMENT STAGE
 
+
 class AttachmentStage(SQLModel, table=True):
     """Base de ingesta temporal del adjunto y su enlace de subida a la base de datos."""
-    __tablename__ = "attachment_stage"
+
+    __tablename__ = "attachment_stage"  # pyright: ignore[reportAssignmentType]
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     external_id: str = Field(min_length=1, max_length=1024)
     mail_stage_id: uuid.UUID = Field(
@@ -283,16 +310,19 @@ class AttachmentStage(SQLModel, table=True):
     storage_path: str | None = Field(default=None)
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     __table_args__ = (
-        # Condición de refuerzo en la db para que en un correo no pueda haber dos adjuntos con el mismo external_id 
-        UniqueConstraint("mail_stage_id", "external_id", name="uq_attachment_stage_mail_external_id"),
+        # Condición de refuerzo en la db para que en un correo no pueda haber dos adjuntos con el mismo external_id
+        UniqueConstraint(
+            "mail_stage_id", "external_id", name="uq_attachment_stage_mail_external_id"
+        ),
     )
 
 
 class AttachmentStagePublic(SQLModel):
     """Propiedades a devolver de AttachmentStage."""
+
     external_id: str
     status: str
     reason: str | None = None
@@ -302,20 +332,23 @@ class AttachmentStagePublic(SQLModel):
 
 # STORAGE CLEANUP
 
+
 class StorageCleanup(SQLModel, table=True):
     """Base de registros a eliminar de Supabase Storage"""
-    __tablename__ = "storage_cleanup"
+
+    __tablename__ = "storage_cleanup"  # pyright: ignore[reportAssignmentType]
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     storage_path: str = Field(unique=True, index=True)
     attempt_count: int = Field(default=0, ge=0)
     last_error: str | None = None
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
 
 
 # CHUNK
+
 
 class ChunkBase(SQLModel):
     content: str = Field(
@@ -329,7 +362,7 @@ class ChunkCreate(ChunkBase):
     embedding: list[float] = Field(
         min_length=settings.EMBEDDING_DIMENSIONS,
         max_length=settings.EMBEDDING_DIMENSIONS,
-        sa_type=Vector(settings.EMBEDDING_DIMENSIONS),
+        sa_type=EMBEDDING_VECTOR,
     )
 
 
@@ -341,7 +374,7 @@ class Chunk(ChunkCreate, table=True):
     source: Source | None = Relationship(back_populates="chunks")
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
     __table_args__ = (
         # Condición de refuerzo en la db para que en una misma source no pueda haber dos chunks ocupando la misma posición
@@ -357,6 +390,7 @@ class AugmentedChunksGroup(TypedDict):
 
 
 # QUESTION
+
 
 # Propiedades a recibir vía API
 QuestionBase = Annotated[
@@ -387,7 +421,7 @@ class Question(QuestionCreate, table=True):
     user: User | None = Relationship(back_populates="questions")
     created_at: datetime = Field(
         default_factory=get_datetime_utc,
-        sa_type=DateTime(timezone=True),
+        sa_type=DATETIME_WITH_TIMEZONE,
     )
 
 
@@ -399,6 +433,7 @@ class QuestionPublic(QuestionCreate):
 
 
 # OTROS
+
 
 class Message(SQLModel):
     message: str

@@ -45,9 +45,7 @@ def _read_attachment_metadata(
         .where(Attachment.mail_id == mail_id)
         .order_by(col(Attachment.created_at))
     ).all()
-    return [
-        AttachmentPublic.model_validate(attachment) for attachment in attachments
-    ]
+    return [AttachmentPublic.model_validate(attachment) for attachment in attachments]
 
 
 async def _read_upload(upload: UploadFile) -> tuple[bytes, int, bool]:
@@ -75,7 +73,9 @@ def read_mails(
     """
     Trae una lista de correos y un booleano para indicar si tienen adjuntos
     """
-    has_attachments = select(Attachment.id).where(Attachment.mail_id == Mail.id).exists()
+    has_attachments = (
+        select(Attachment.id).where(Attachment.mail_id == Mail.id).exists()
+    )
     if current_user.is_superuser:
         statement = (
             # Hace una consulta anidada a través de la variable has_attachments como segundo parámetro de la selección
@@ -103,9 +103,7 @@ def read_mails(
     ]
 
 
-@router.post(
-    "/ingest-mail", response_model=MailStagePublic, operation_id="ingestMail"
-)
+@router.post("/ingest-mail", response_model=MailStagePublic, operation_id="ingestMail")
 async def ingest_mail(
     *,
     session: SessionDep,
@@ -143,15 +141,20 @@ async def ingest_mail(
         raise HTTPException(status_code=422, detail=str(exc))
 
     try:
-        raw_external_ids = json.loads(attachment_external_ids)  # Parsea el JSON que viene como string de HTTP y lo convierte en una lista de Python
+        raw_external_ids = json.loads(
+            attachment_external_ids
+        )  # Parsea el JSON que viene como string de HTTP y lo convierte en una lista de Python
     except json.JSONDecodeError:  # Recoge el error si no es un JSON válido
         raise HTTPException(
             status_code=422,
             detail="attachment_external_ids must be a JSON array of strings",
         )
-    if not isinstance(raw_external_ids, list) or not all(  # devuelve True solo si la expresión es verdadera para todos los elementos
-        isinstance(external_id, str) and 1 <= len(external_id) <= 1024
-        for external_id in raw_external_ids
+    if (
+        not isinstance(raw_external_ids, list)
+        or not all(  # devuelve True solo si la expresión es verdadera para todos los elementos
+            isinstance(external_id, str) and 1 <= len(external_id) <= 1024
+            for external_id in raw_external_ids
+        )
     ):
         raise HTTPException(
             status_code=422,
@@ -170,9 +173,13 @@ async def ingest_mail(
 
     # Cargador asíncrono de cada adjunto para irlos procesando de uno en uno, yield envía a MailIngestionService y pone en pausa el bucle for hasta que vuelve a tener luz verde por parte del servicio de ingestión
     # A través de esta iteración asíncrona evita cargar en memoria los bytes de todos los archivos de una tacada
-    async def iter_attachments() -> AsyncIterator[AttachmentUpload]:  # Indica que la lista de AttachmentUpload se consume de forma asíncrona
+    async def iter_attachments() -> AsyncIterator[
+        AttachmentUpload
+    ]:  # Indica que la lista de AttachmentUpload se consume de forma asíncrona
         for external_id, upload in zip(raw_external_ids, files, strict=True):
-            content, size_bytes, too_large = await _read_upload(upload)  # Extrae los datos del archivo adjunto en una tupla
+            content, size_bytes, too_large = await _read_upload(
+                upload
+            )  # Extrae los datos del archivo adjunto en una tupla
             yield AttachmentUpload(  # yield es como un return pero simplemente pausa la ejecución de la función en vez de finalizarla
                 external_id=external_id,
                 filename=upload.filename or "attachment",
@@ -256,13 +263,17 @@ async def read_attachment_signed_url(
     try:
         url = await storage.create_signed_url(
             attachment.storage_path,
-            download_filename=attachment.filename if download else None,  # El cliente frontend pasa download como True cuando llama al endpoint
+            download_filename=attachment.filename
+            if download
+            else None,  # El cliente frontend pasa download como True cuando llama al endpoint
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception:
         logger.exception("Could not create an attachment signed URL")
-        raise HTTPException(status_code=502, detail="Could not access attachment storage")
+        raise HTTPException(
+            status_code=502, detail="Could not access attachment storage"
+        )
     return AttachmentSignedUrl(url=url, expires_in=storage.expires_in)
 
 
@@ -290,18 +301,26 @@ async def read_text_attachment(
     if attachment is None:
         raise HTTPException(status_code=404, detail="Attachment not found")
     if not attachment.filename.lower().endswith(".txt"):
-        raise HTTPException(status_code=415, detail="Only TXT attachments can be previewed")
+        raise HTTPException(
+            status_code=415, detail="Only TXT attachments can be previewed"
+        )
 
     try:
-        content = await AttachmentStorage().download(attachment.storage_path)  # Descarga los binarios
-        text_content = content.decode("utf-8-sig")  # Convierte los bytes en str usando el códec "utf-8-sig"
+        content = await AttachmentStorage().download(
+            attachment.storage_path
+        )  # Descarga los binarios
+        text_content = content.decode(
+            "utf-8-sig"
+        )  # Convierte los bytes en str usando el códec "utf-8-sig"
     except UnicodeDecodeError:
         raise HTTPException(status_code=422, detail="TXT attachment is not valid UTF-8")
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception:
         logger.exception("Could not read a TXT attachment from Storage")
-        raise HTTPException(status_code=502, detail="Could not access attachment storage")
+        raise HTTPException(
+            status_code=502, detail="Could not access attachment storage"
+        )
     return PlainTextResponse(text_content, media_type="text/plain; charset=utf-8")
 
 

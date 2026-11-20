@@ -51,9 +51,9 @@ Style guide for working in this repository. These are defaults: an explicit inst
 
 ```bash
 # Backend: lint, format, types
-uv run --project backend ruff check backend/app
-uv run --project backend ruff format --check backend/app
-uv run --project backend mypy backend/app
+uv run --project backend ruff check backend/app backend/tests
+uv run --project backend ruff format --check backend/app backend/tests
+uv run --project backend mypy --config-file backend/pyproject.toml backend/app backend/tests
 
 # Frontend: lint/format, then types and production build
 bun run lint

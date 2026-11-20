@@ -32,26 +32,38 @@ class AttachmentStorage:
             bucket.upload,  # bucket.upload: instrucción para Supabase
             path=path,
             file=content,
-            file_options={"content-type": mime_type, "upsert": "true"},  # upsert reemplaza el archivo si ya existía en esa ruta
+            file_options={
+                "content-type": mime_type,
+                "upsert": "true",
+            },  # upsert reemplaza el archivo si ya existía en esa ruta
         )
 
     async def remove(self, paths: list[str]) -> None:
         if not paths:
             return
         bucket = self._bucket()
-        await asyncio.to_thread(bucket.remove, paths)  # bucket.remove: instrucción para Supabase
+        await asyncio.to_thread(
+            bucket.remove, paths
+        )  # bucket.remove: instrucción para Supabase
 
     async def download(self, path: str) -> bytes:
         bucket = self._bucket()
-        content = await asyncio.to_thread(bucket.download, path)  # bucket.download: instrucción para Supabase
+        content = await asyncio.to_thread(
+            bucket.download, path
+        )  # bucket.download: instrucción para Supabase
         return bytes(content)  # Asegura el archivo en bytes de forma defensiva
 
     async def create_signed_url(
-        self, path: str, download_filename: str | None = None  # Asegura el nombre del archivo de descarga por si Supabase le cambiase el nombre internamente
+        self,
+        path: str,
+        download_filename: str
+        | None = None,  # Asegura el nombre del archivo de descarga por si Supabase le cambiase el nombre internamente
     ) -> str:
         """Genera una URL temporal en nombre del usuario autenticado para que Supabase Storage le sirva el archivo."""
         bucket = self._bucket()
-        options: dict[str, str] = {}  # Tercer parámetro requerido por la API de Supabase Storage para forzar la descarga
+        options: dict[
+            str, str
+        ] = {}  # Tercer parámetro requerido por la API de Supabase Storage para forzar la descarga
         if download_filename:
             options["download"] = download_filename
         response = await asyncio.to_thread(
@@ -61,7 +73,11 @@ class AttachmentStorage:
             options=options or None,
         )
         # Se prueba con varias claves porque la API de Supabase Storage puede cambiarlas por su cuenta
-        signed_url = response.get("signedURL") or response.get("signedUrl") or response.get("signed_url")
+        signed_url = (
+            response.get("signedURL")
+            or response.get("signedUrl")
+            or response.get("signed_url")
+        )
         if not isinstance(signed_url, str) or not signed_url:
             raise RuntimeError("Supabase Storage did not return a signed URL")
         # Completa la URL si viene como ruta relativa

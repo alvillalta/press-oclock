@@ -24,9 +24,13 @@ XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("mime_type", ["text/plain", "text/markdown", "text/x-markdown"])
+@pytest.mark.parametrize(
+    "mime_type", ["text/plain", "text/markdown", "text/x-markdown"]
+)
 async def test_text_mime_types_share_the_same_extractor(mime_type: str) -> None:
-    assert await extract_file_text(mime_type, b"# Heading\n\nBody") == "# Heading\n\nBody"
+    assert (
+        await extract_file_text(mime_type, b"# Heading\n\nBody") == "# Heading\n\nBody"
+    )
 
 
 @pytest.mark.anyio
@@ -82,8 +86,7 @@ async def test_extract_file_text_describes_image_with_vision_model(
     content = b"\x89PNG\r\n\x1a\nfoto"
 
     assert (
-        await extract_file_text("image/png", content)
-        == "Una fotografía de una calle."
+        await extract_file_text("image/png", content) == "Una fotografía de una calle."
     )
 
     request = calls[0]

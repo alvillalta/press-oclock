@@ -490,8 +490,7 @@ async def test_search_tool_embedding_provider_error_is_propagated(
             state=agent_input,
         )
         assert (
-            update["search_error_code"]
-            == tools_module.SEARCH_ERROR_EMBEDDING_PROVIDER
+            update["search_error_code"] == tools_module.SEARCH_ERROR_EMBEDDING_PROVIDER
         )
         assert update["search_error_message"] == "Question embedding failed"
         state = {**agent_input, **update}

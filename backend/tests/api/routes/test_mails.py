@@ -1,13 +1,13 @@
 import json
 import uuid
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from fastapi import UploadFile
 from fastapi.testclient import TestClient
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, col, delete, select
 
 from app import crud
 from app.api.routes import mails as mails_route
@@ -232,7 +232,10 @@ def test_delete_mail_cleans_attachment_sources_chunks_and_storage(
     assert db.get(Mail, mail_id) is None
     assert db.get(Source, attachment_source_id) is None
     assert db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all() == []
-    assert db.exec(select(Chunk).where(Chunk.source_id == attachment_source_id)).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment_source_id)).all()
+        == []
+    )
     assert fake_storage.removed_paths == ["mails/mail-id/attachments/file-id"]
 
 
@@ -256,14 +259,12 @@ def test_ingest_persists_mail_before_indexing_body(
         observed["body"] = persisted_mail.body if persisted_mail is not None else None
         await original_index_source_text(self, source_id=source_id, text=text)
 
-    monkeypatch.setattr(
-        ChunkIndexingService, "index_source_text", index_after_persist
-    )
+    monkeypatch.setattr(ChunkIndexingService, "index_source_text", index_after_persist)
 
     mail_payload = {
         "external_id": "msg-body-order-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Mail body indexing order",
         "body": "Index this body after persisting the mail.",
     }
@@ -291,7 +292,7 @@ def test_ingest_mail_creates_source_and_chunks(
     mail_payload = {
         "external_id": "msg-body-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Mail with a body",
         "body": "The mail body is indexed.",
     }
@@ -340,7 +341,7 @@ def test_ingest_mail_without_body_does_not_create_chunks(
     mail_payload = {
         "external_id": "msg-nobody-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Mail without a body",
         "body": body,
     }
@@ -373,7 +374,7 @@ def test_pdf_is_extracted_and_indexed(
     mail_payload = {
         "external_id": "msg-attach-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Mail with attachment",
         "body": "The body is indexed.",
     }
@@ -418,11 +419,12 @@ def test_pdf_is_extracted_and_indexed(
     ).all()
     assert len(attachment_chunks) == 1
     assert attachment_chunks[0].content == attachment.extraction
-    assert db.exec(
-        select(AttachmentStage).where(
-            AttachmentStage.mail_stage_id == ingestion_id
-        )
-    ).all() == []
+    assert (
+        db.exec(
+            select(AttachmentStage).where(AttachmentStage.mail_stage_id == ingestion_id)
+        ).all()
+        == []
+    )
     mail_stage = db.get(MailStage, ingestion_id)
     assert mail_stage is not None
     assert mail_stage.status == "completed"
@@ -432,7 +434,9 @@ def test_pdf_is_extracted_and_indexed(
         f"{settings.API_STR}/mails/",
         headers=superuser_token_headers,
     )
-    listed_mail = next(item for item in mails_response.json() if item["id"] == str(mail_id))
+    listed_mail = next(
+        item for item in mails_response.json() if item["id"] == str(mail_id)
+    )
     assert listed_mail["has_attachments"] is True
 
     mail_detail = client.get(
@@ -452,7 +456,7 @@ def test_ingest_extracts_and_indexes_txt_and_markdown(
     mail_payload = {
         "external_id": "msg-text-attach",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Text attachments",
         "body": None,
     }
@@ -470,10 +474,10 @@ def test_ingest_extracts_and_indexes_txt_and_markdown(
     assert response.status_code == 200
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachments = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).all()
-    attachments_by_name = {attachment.filename: attachment for attachment in attachments}
+    attachments = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all()
+    attachments_by_name = {
+        attachment.filename: attachment for attachment in attachments
+    }
     assert attachments_by_name["notes.txt"].extraction == "plain text"
     assert attachments_by_name["notes.txt"].extraction_status == "completed"
     assert attachments_by_name["notes.md"].extraction == "# Heading"
@@ -506,7 +510,7 @@ def test_empty_text_extraction_is_stored_without_embeddings(
     mail_payload = {
         "external_id": "msg-empty-text",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Empty text attachment",
         "body": None,
     }
@@ -521,14 +525,13 @@ def test_empty_text_extraction_is_stored_without_embeddings(
     assert response.status_code == 200
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).one()
     assert attachment.extraction == ""
     assert attachment.extraction_status == "empty"
-    assert db.exec(
-        select(Chunk).where(Chunk.source_id == attachment.source_id)
-    ).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment.source_id)).all()
+        == []
+    )
 
 
 @pytest.mark.usefixtures("webhook_user", "fake_embeddings", "no_retry_wait")
@@ -541,7 +544,7 @@ def test_attachment_download_retries_transient_failures(
     mail_payload = {
         "external_id": "msg-dl-retry",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Download retry",
         "body": None,
     }
@@ -557,9 +560,7 @@ def test_attachment_download_retries_transient_failures(
     assert len(fake_storage.download_calls) == 3
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).one()
     assert attachment.extraction == "retried content"
     assert attachment.extraction_status == "completed"
 
@@ -574,7 +575,7 @@ def test_attachment_download_failure_after_retries_marks_extraction_failed(
     mail_payload = {
         "external_id": "msg-dl-fail",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Download failure",
         "body": None,
     }
@@ -590,9 +591,7 @@ def test_attachment_download_failure_after_retries_marks_extraction_failed(
     assert len(fake_storage.download_calls) == 3
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).one()
     assert attachment.extraction is None
     assert attachment.extraction_status == "failed"
 
@@ -606,7 +605,7 @@ def test_invalid_text_fails_without_retry_and_does_not_block_other_attachments(
     mail_payload = {
         "external_id": "msg-invalid-text",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Invalid text attachment",
         "body": None,
     }
@@ -625,26 +624,32 @@ def test_invalid_text_fails_without_retry_and_does_not_block_other_attachments(
     assert len(fake_storage.download_calls) == 2
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachments = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).all()
-    attachments_by_name = {attachment.filename: attachment for attachment in attachments}
+    attachments = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all()
+    attachments_by_name = {
+        attachment.filename: attachment for attachment in attachments
+    }
     assert attachments_by_name["invalid.txt"].extraction is None
     assert attachments_by_name["invalid.txt"].extraction_status == "failed"
     assert attachments_by_name["valid.txt"].extraction == "valid content"
     assert attachments_by_name["valid.txt"].extraction_status == "completed"
-    assert db.exec(
-        select(Chunk).where(
-            Chunk.source_id == attachments_by_name["invalid.txt"].source_id
-        )
-    ).all() == []
-    assert len(
+    assert (
         db.exec(
             select(Chunk).where(
-                Chunk.source_id == attachments_by_name["valid.txt"].source_id
+                Chunk.source_id == attachments_by_name["invalid.txt"].source_id
             )
         ).all()
-    ) == 1
+        == []
+    )
+    assert (
+        len(
+            db.exec(
+                select(Chunk).where(
+                    Chunk.source_id == attachments_by_name["valid.txt"].source_id
+                )
+            ).all()
+        )
+        == 1
+    )
 
 
 @pytest.mark.usefixtures("webhook_user", "fake_storage")
@@ -665,7 +670,7 @@ def test_attachment_indexing_failure_preserves_extracted_text(
     mail_payload = {
         "external_id": "msg-index-fail",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Attachment indexing failure",
         "body": None,
     }
@@ -680,14 +685,13 @@ def test_attachment_indexing_failure_preserves_extracted_text(
     assert response.status_code == 200
     mail_id = uuid.UUID(response.json()["mail_id"])
     db.expire_all()
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail_id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).one()
     assert attachment.extraction == "keep this text"
     assert attachment.extraction_status == "completed"
-    assert db.exec(
-        select(Chunk).where(Chunk.source_id == attachment.source_id)
-    ).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment.source_id)).all()
+        == []
+    )
 
 
 @pytest.mark.usefixtures("webhook_user", "fake_embeddings")
@@ -727,7 +731,7 @@ def test_repeated_ingest_does_not_duplicate_records(
     mail_payload = {
         "external_id": "msg-repeat-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Repeated ingestion",
         "body": "The body is indexed.",
     }
@@ -755,8 +759,17 @@ def test_repeated_ingest_does_not_duplicate_records(
     assert len(fake_storage.upload_calls) == 1
     db.expire_all()
     mail_id = uuid.UUID(first_response.json()["mail_id"])
-    assert len(db.exec(select(Mail).where(Mail.external_id == mail_payload["external_id"])).all()) == 1
-    assert len(db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all()) == 1
+    assert (
+        len(
+            db.exec(
+                select(Mail).where(Mail.external_id == mail_payload["external_id"])
+            ).all()
+        )
+        == 1
+    )
+    assert (
+        len(db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all()) == 1
+    )
     assert process_calls["count"] == 1
 
 
@@ -765,7 +778,7 @@ def test_ingest_rejects_mismatched_attachment_ids(client: TestClient) -> None:
     mail_payload = {
         "external_id": "msg-mismatch-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Mismatched ids",
         "body": None,
     }
@@ -773,14 +786,15 @@ def test_ingest_rejects_mismatched_attachment_ids(client: TestClient) -> None:
     response = client.post(
         f"{settings.API_STR}/mails/ingest-mail",
         headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(
-            mail_payload, ["gmail-attachment-1", "gmail-attachment-2"]
-        ),
+        data=_ingest_form(mail_payload, ["gmail-attachment-1", "gmail-attachment-2"]),
         files=[("files", ("brief.pdf", b"%PDF sample", "application/pdf"))],
     )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "attachment_external_ids must have the same length as files"
+    assert (
+        response.json()["detail"]
+        == "attachment_external_ids must have the same length as files"
+    )
 
 
 @pytest.mark.usefixtures("webhook_user")
@@ -796,7 +810,7 @@ def test_ingest_enforces_mail_external_id_limit(
     mail_payload = {
         "external_id": external_id,
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "External id limit",
         "body": None,
     }
@@ -818,7 +832,7 @@ def test_ingest_accepts_attachment_external_id_at_limit(
     mail_payload = {
         "external_id": "b" * 16,
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Attachment external id limit",
         "body": None,
     }
@@ -843,7 +857,7 @@ def test_ingest_rejects_attachment_external_id_over_limit(
     mail_payload = {
         "external_id": "b" * 16,
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Attachment external id limit",
         "body": None,
     }
@@ -872,7 +886,7 @@ def test_unsupported_attachment_is_omitted_without_upload(
     mail_payload = {
         "external_id": "msg-unsup-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Unsupported attachment",
         "body": None,
     }
@@ -917,7 +931,7 @@ async def test_storage_upload_retries_three_times_then_omits_attachment(
     mail_payload = {
         "external_id": "msg-storage-fail",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Storage retry",
         "body": None,
     }
@@ -946,7 +960,9 @@ async def test_storage_upload_retries_three_times_then_omits_attachment(
     assert len(db.exec(select(StorageCleanup)).all()) == 1
 
     cleanup_count = await StorageCleanupService(
-        session=db, storage=fake_storage  # type: ignore[arg-type]
+        session=db,
+        # El fake imita solo los métodos de AttachmentStorage que usa el servicio
+        storage=fake_storage,  # type: ignore[arg-type]
     ).process_pending()
     assert cleanup_count == 1
     assert len(fake_storage.removed_paths) == 1
@@ -962,7 +978,7 @@ def test_stage_disappearing_after_successful_upload_is_a_500_and_cleans_storage(
 ) -> None:
     def delete_stage_after_upload(path: str) -> None:
         stage_id = uuid.UUID(path.rsplit("/", 1)[-1])
-        db.exec(delete(AttachmentStage).where(AttachmentStage.id == stage_id))
+        db.exec(delete(AttachmentStage).where(col(AttachmentStage.id) == stage_id))
         db.commit()
 
     # La subida termina bien, pero el hook borra el stage durante la subida
@@ -970,7 +986,7 @@ def test_stage_disappearing_after_successful_upload_is_a_500_and_cleans_storage(
     mail_payload = {
         "external_id": "msg-vanishes-1",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Stage vanishes",
         "body": None,
     }
@@ -997,7 +1013,7 @@ def test_stage_disappearing_after_exhausted_uploads_is_a_500_and_cleans_storage(
 ) -> None:
     def delete_stage_after_upload(path: str) -> None:
         stage_id = uuid.UUID(path.rsplit("/", 1)[-1])
-        db.exec(delete(AttachmentStage).where(AttachmentStage.id == stage_id))
+        db.exec(delete(AttachmentStage).where(col(AttachmentStage.id) == stage_id))
         db.commit()
 
     fake_storage.fail_uploads = 3
@@ -1005,7 +1021,7 @@ def test_stage_disappearing_after_exhausted_uploads_is_a_500_and_cleans_storage(
     mail_payload = {
         "external_id": "msg-vanish-exh",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Stage vanishes on exhaustion",
         "body": None,
     }
@@ -1042,7 +1058,7 @@ def test_embedding_failure_persists_mail_without_chunks(
     mail_payload = {
         "external_id": "msg-embed-fail",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Embedding failure",
         "body": "This body cannot be embedded yet.",
     }
@@ -1052,9 +1068,7 @@ def test_embedding_failure_persists_mail_without_chunks(
         "files": [("files", ("notes.txt", b"notes", "text/plain"))],
     }
 
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail", **request_kwargs
-    )
+    response = client.post(f"{settings.API_STR}/mails/ingest-mail", **request_kwargs)
 
     # El fallo de indexación no impide que la ingesta termine correctamente
     assert response.status_code == 200
@@ -1064,21 +1078,23 @@ def test_embedding_failure_persists_mail_without_chunks(
     ).one()
     assert stage.status == "completed"
     assert stage.mail_id is not None
-    assert db.exec(
-        select(AttachmentStage).where(AttachmentStage.mail_stage_id == stage.id)
-    ).all() == []
+    assert (
+        db.exec(
+            select(AttachmentStage).where(AttachmentStage.mail_stage_id == stage.id)
+        ).all()
+        == []
+    )
     mail = db.exec(
         select(Mail).where(Mail.external_id == mail_payload["external_id"])
     ).one()
     assert mail.body == mail_payload["body"]
     assert db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all() == []
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail.id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail.id)).one()
     assert attachment.extraction == "notes"
-    assert db.exec(
-        select(Chunk).where(Chunk.source_id == attachment.source_id)
-    ).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment.source_id)).all()
+        == []
+    )
 
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", FakeEmbeddingService
@@ -1096,9 +1112,10 @@ def test_embedding_failure_persists_mail_without_chunks(
     assert len(fake_storage.upload_calls) == 1
     db.expire_all()
     assert db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all() == []
-    assert db.exec(
-        select(Chunk).where(Chunk.source_id == attachment.source_id)
-    ).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment.source_id)).all()
+        == []
+    )
 
 
 @pytest.mark.usefixtures("webhook_user", "fake_storage")
@@ -1121,7 +1138,7 @@ def test_embedding_dimension_mismatch_persists_mail_without_chunks(
     mail_payload = {
         "external_id": "msg-embed-mism",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Embedding mismatch",
         "body": "This body cannot be embedded yet.",
     }
@@ -1145,13 +1162,12 @@ def test_embedding_dimension_mismatch_persists_mail_without_chunks(
         select(Mail).where(Mail.external_id == mail_payload["external_id"])
     ).one()
     assert db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all() == []
-    attachment = db.exec(
-        select(Attachment).where(Attachment.mail_id == mail.id)
-    ).one()
+    attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail.id)).one()
     assert attachment.extraction == "notes"
-    assert db.exec(
-        select(Chunk).where(Chunk.source_id == attachment.source_id)
-    ).all() == []
+    assert (
+        db.exec(select(Chunk).where(Chunk.source_id == attachment.source_id)).all()
+        == []
+    )
 
 
 @pytest.mark.usefixtures("webhook_user", "fake_embeddings")
@@ -1165,7 +1181,7 @@ def test_ingest_enforces_combined_attachment_limit(
     mail_payload = {
         "external_id": "msg-total-limit",
         "sender": "sender@example.com",
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "subject": "Combined size limit",
         "body": None,
     }

@@ -3,7 +3,6 @@ import base64
 from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from io import BytesIO
-from typing import TypeAlias
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from markitdown import MarkItDown, StreamInfo
@@ -11,7 +10,7 @@ from markitdown import MarkItDown, StreamInfo
 from app.integrations.openai_client import get_chat_model
 
 # Función que recibe mime_type y bytes y devuelve texto de forma asíncrona
-Extractor: TypeAlias = Callable[[str, bytes], Awaitable[str]]
+type Extractor = Callable[[str, bytes], Awaitable[str]]
 
 
 class ExtractionError(Exception):
@@ -31,13 +30,13 @@ class MarkItDownExtractionError(ExtractionError):
 
 
 # Realmente es una operación síncrona y no bloqueante, pero se define como async para que cuadre con la llamada de extract_file_text()
-async def _extract_plain_text(_mime_type: str, content: bytes) -> str:  # El mime_type no se usa, pero lo exige la firma de Extractor
+async def _extract_plain_text(
+    _mime_type: str, content: bytes
+) -> str:  # El mime_type no se usa, pero lo exige la firma de Extractor
     try:
         return content.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ExtractionDecodingError(
-            "Attachment is not valid UTF-8 text"
-        ) from exc
+        raise ExtractionDecodingError("Attachment is not valid UTF-8 text") from exc
 
 
 @lru_cache  # Cachea la instancia con la que opera MarkItDown para no reconstruirla de cero en cada adjunto
@@ -48,14 +47,17 @@ def _get_markitdown() -> MarkItDown:
 def _convert_with_markitdown(mime_type: str, content: bytes) -> str:
     try:
         extraction = _get_markitdown().convert_stream(
-            BytesIO(content),  # Convierte los bytes del binario a un objeto similar con el que trabaja MarkItDown
-            stream_info=StreamInfo(mimetype=mime_type),  # Selecciona el conversor interno que debe usar
+            BytesIO(
+                content
+            ),  # Convierte los bytes del binario a un objeto similar con el que trabaja MarkItDown
+            stream_info=StreamInfo(
+                mimetype=mime_type
+            ),  # Selecciona el conversor interno que debe usar
         )
     except Exception as exc:
-        raise MarkItDownExtractionError(
-            "Document content extraction failed"
-        ) from exc
+        raise MarkItDownExtractionError("Document content extraction failed") from exc
     return extraction.markdown  # Devuelve el contenido de Markdown como un str
+
 
 # La conversión de MarkItDown es síncrona pero puede tardar, así que se ejecuta en un hilo de procesamiento asíncrono
 async def _extract_with_markitdown(mime_type: str, content: bytes) -> str:
@@ -82,22 +84,35 @@ system_prompt = f"""
         con un máximo de {IMAGE_DESCRIPTION_MAX_CHARS} caracteres.
     """
 
+
 async def _extract_with_vision(mime_type: str, content: bytes) -> str:
-    encoded_image = base64.b64encode(content).decode("ascii")  # Convierte los bytes de la imagen a Base64 (una representación textual de los mismos). Usa ascii, un subconjunto de utf-8, porque está más acotado al tipo de caracteres que devuelve base64
+    encoded_image = base64.b64encode(
+        content
+    ).decode(
+        "ascii"
+    )  # Convierte los bytes de la imagen a Base64 (una representación textual de los mismos). Usa ascii, un subconjunto de utf-8, porque está más acotado al tipo de caracteres que devuelve base64
     messages = [
-        SystemMessage(content=system_prompt),  # SystemMessage es un tipo concreto de mensaje para establecer el comportamiento del modelo en base al system_prompt
+        SystemMessage(
+            content=system_prompt
+        ),  # SystemMessage es un tipo concreto de mensaje para establecer el comportamiento del modelo en base al system_prompt
         HumanMessage(
-            content=[{"type": "image", "base64": encoded_image, "mime_type": mime_type}],  # Content block estándar de LangChain (en este caso han de declararse más campos que en un texto para enviar el contenido de una imágen) portable entre distintos proveedores de LLM. ChatOpenAI lo convierte automáticamente a image_url, que es la que usa.
+            content=[
+                {"type": "image", "base64": encoded_image, "mime_type": mime_type}
+            ],  # Content block estándar de LangChain (en este caso han de declararse más campos que en un texto para enviar el contenido de una imágen) portable entre distintos proveedores de LLM. ChatOpenAI lo convierte automáticamente a image_url, que es la que usa.
         ),
     ]
 
     try:
-        response = await get_chat_model().ainvoke(messages)  # ainvoke sirve para invocar el modelo de forma asíncrona y realizar otras tareas mientras tanto
+        response = await get_chat_model().ainvoke(
+            messages
+        )  # ainvoke sirve para invocar el modelo de forma asíncrona y realizar otras tareas mientras tanto
     except Exception as exc:
         raise ImageExtractionError("Image description extraction failed") from exc
 
     description = response.text or ""
-    return description.strip()[:IMAGE_DESCRIPTION_MAX_CHARS]  # Refuerzo de recorte para que nunca se pase de los caracteres máximos que buscamos
+    return description.strip()[
+        :IMAGE_DESCRIPTION_MAX_CHARS
+    ]  # Refuerzo de recorte para que nunca se pase de los caracteres máximos que buscamos
 
 
 # Diccionario de mapeo de funciones de extracción

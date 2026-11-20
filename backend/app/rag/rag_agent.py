@@ -53,7 +53,9 @@ def _extract_answer(messages: object) -> str:
             # El último AIMessage puede ser una llamada a herramienta en vez de la respuesta al usuario
             if message.tool_calls:
                 return ""
-            return message.text  # .text accede al contenido del AIMessage asegurándolo como string
+            return (
+                message.text
+            )  # .text accede al contenido del AIMessage asegurándolo como string
     return ""
 
 
@@ -62,16 +64,24 @@ def _extract_answer(messages: object) -> str:
 @after_agent(state_schema=RagAgentState, name="ensure_final_answer")
 def ensure_final_answer(
     state: RagAgentState,
-    _runtime: Runtime[RagAgentContext],  # El contexto se omite pero el middleware lo exige en su firma
+    _runtime: Runtime[
+        RagAgentContext
+    ],  # El contexto se omite pero el middleware lo exige en su firma
 ) -> dict[str, Any] | None:
     if _extract_answer(state["messages"]):
         return None
     logger.warning("Agent completed without a valid final answer")
-    return {"messages": [AIMessage(content=NO_ANSWER_MESSAGE)]}  # Esto actualiza el estado pero no hace falta añadir Command porque no se necesita dirigir el flujo a otro paso más
+    return {
+        "messages": [AIMessage(content=NO_ANSWER_MESSAGE)]
+    }  # Esto actualiza el estado pero no hace falta añadir Command porque no se necesita dirigir el flujo a otro paso más
 
 
-@lru_cache(maxsize=1)  # Al cachearlo se evita volver a crear al agente compilando LangChain en cada petición
-def get_rag_agent() -> Any:  # Any para evitar errores con el tipo de retorno ya que mezcla genéricos de la librería de LangChain con lo declarado/esperado por nosotros
+@lru_cache(
+    maxsize=1
+)  # Al cachearlo se evita volver a crear al agente compilando LangChain en cada petición
+def get_rag_agent() -> (
+    Any
+):  # Any para evitar errores con el tipo de retorno ya que mezcla genéricos de la librería de LangChain con lo declarado/esperado por nosotros
     return create_agent(
         model=get_agent_model(),
         tools=[search_user_sources],
@@ -110,14 +120,18 @@ class RagAgentService:
                     "search_error_message": None,
                 },
                 context=RagAgentContext(session=session, user_id=user_id),
-                config={"recursion_limit": self.max_agent_steps},  # Se añade posteriormente al cacheo del agente por si quisiesemos cambiar el valor para esta instancia
+                config={
+                    "recursion_limit": self.max_agent_steps
+                },  # Se añade posteriormente al cacheo del agente por si quisiesemos cambiar el valor para esta instancia
             )
         # Los errores se terminan de transformar aquí, RagService() no los recoge porque ya no necesita hacerles nada más y estos suben implícitamente hasta la API para convertirse en errores HTTP
         except Exception as exc:
             logger.warning("Agent execution failed: %s", exc)
             raise RuntimeError("Agent execution failed") from exc
 
-        if not isinstance(result, dict):  # Aunque el valor de salida del result sea Any, se valida que este venga como diccionario
+        if not isinstance(
+            result, dict
+        ):  # Aunque el valor de salida del result sea Any, se valida que este venga como diccionario
             logger.warning("Agent returned an unexpected result: %s", type(result))
             raise RuntimeError("Agent execution failed")
 
@@ -132,7 +146,9 @@ class RagAgentService:
             raise RuntimeError(error_message or "Search tool failed")
 
         messages = result.get("messages")
-        answer = _extract_answer(messages)  # @after_agent ha validado, aquí se vuelve a usar _extract_answer() para reaprovechar lógica en la asignación porque el último mensaje de messages podría ser una llamada a herramienta
+        answer = _extract_answer(
+            messages
+        )  # @after_agent ha validado, aquí se vuelve a usar _extract_answer() para reaprovechar lógica en la asignación porque el último mensaje de messages podría ser una llamada a herramienta
 
         citations = get_citations(
             result.get("similar_chunks") or [],

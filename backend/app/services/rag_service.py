@@ -14,9 +14,7 @@ class RagService:
     def __init__(self, session: Session):
         self.session = session
 
-    async def rag_answer(
-        self, question_in: QuestionBase, user_id: UUID
-    ) -> Question:
+    async def rag_answer(self, question_in: QuestionBase, user_id: UUID) -> Question:
         """
         Responde a una pregunta utilizando el agente RAG de la aplicación.
         """

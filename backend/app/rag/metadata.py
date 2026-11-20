@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any, TypeAlias
+from typing import Any
 from uuid import UUID
 
 from sqlmodel import Session, col, select
@@ -10,18 +10,17 @@ from app.models import Attachment, AugmentedChunksGroup, Mail
 logger = get_logger(__name__)
 
 # Hacer TypedDict por cada fuente añadiría complejidad innecesaria
-SourceDetails: TypeAlias = dict[str, Any]
+type SourceDetails = dict[str, Any]
 # Callable define la firma para llamar a las funciones encargadas de los metadatos según origin
-SourceDetailsLoader: TypeAlias = Callable[[Session, list[UUID]], dict[UUID, SourceDetails]]
+type SourceDetailsLoader = Callable[[Session, list[UUID]], dict[UUID, SourceDetails]]
 
 
 def _load_mail_details(
     session: Session, source_ids: list[UUID]
-) -> dict[UUID, SourceDetails]:  # diccionario con CLAVE: source_id -> VALOR: SourceDetails
-    query = (
-        select(Mail)
-        .where(col(Mail.source_id).in_(source_ids))
-    )
+) -> dict[
+    UUID, SourceDetails
+]:  # diccionario con CLAVE: source_id -> VALOR: SourceDetails
+    query = select(Mail).where(col(Mail.source_id).in_(source_ids))
     mails = list(session.exec(query).all())
     return {
         mail.source_id: {
@@ -105,5 +104,3 @@ def get_metadata(
         }
         for group in augmented_chunk_groups
     ]
-
-

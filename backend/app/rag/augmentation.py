@@ -1,4 +1,3 @@
-from typing import TypeAlias
 from uuid import UUID
 
 from sqlmodel import Session, and_, col, or_, select
@@ -14,7 +13,7 @@ logger = get_logger(__name__)
 
 
 # Lista de tuplas
-ChunkPositionWindows: TypeAlias = list[
+type ChunkPositionWindows = list[
     tuple[
         UUID,  # SourceId
         int,  # StartChunkPosition
@@ -62,7 +61,7 @@ def _merge_windows(
 
 
 # Lista de tuplas de Chunks aumentados y su Source asociada
-AugmentedList: TypeAlias = list[
+type AugmentedList = list[
     tuple[
         Chunk,
         Source,
@@ -70,7 +69,7 @@ AugmentedList: TypeAlias = list[
 ]
 
 # Diccionario de clave tupla y valor diccionario
-ChunkWindowRetrieval: TypeAlias = dict[
+type ChunkWindowRetrieval = dict[
     # CLAVE: (SourceId, ChunkPosition) -> VALOR: Instancia de Chunk
     tuple[
         UUID,  # SourceId
@@ -145,7 +144,9 @@ class AugmentationService:
         """
         Recupera las instancias aumentadas de los chunks similares que se le proporcionan.
         """
-        logger.info("Querying the database for augmented instances of the similar chunks.")
+        logger.info(
+            "Querying the database for augmented instances of the similar chunks."
+        )
 
         # Sin esta comprobación la consulta a la db traería todos los chunks del usuario por el or_ vacío
         if not similar_chunks:

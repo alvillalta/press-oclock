@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from app.core.config import settings
@@ -21,7 +21,7 @@ def test_citations_use_source_and_received_at_fields() -> None:
     source_id = uuid4()
     mail_id = uuid4()
     user_id = uuid4()
-    received_at = datetime(2026, 9, 24, 12, 0, tzinfo=timezone.utc)
+    received_at = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
     chunk = make_chunk(source_id)
     source = Source(id=source_id, origin="mail", user_id=user_id)
     mail = Mail(
@@ -52,6 +52,7 @@ def test_citations_use_source_and_received_at_fields() -> None:
 
     session = FakeSession()
     enriched_groups = get_metadata(
+        # get_metadata solo usa session.exec, que es lo único que implementa el fake
         session=session,  # type: ignore[arg-type]
         augmented_chunk_groups=grouped_chunks,
     )
@@ -76,7 +77,7 @@ def test_attachment_citations_include_parent_mail_and_file_metadata() -> None:
     attachment_id = uuid4()
     mail_id = uuid4()
     user_id = uuid4()
-    received_at = datetime(2026, 9, 24, 12, 0, tzinfo=timezone.utc)
+    received_at = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
     chunk = make_chunk(source_id)
     source = Source(id=source_id, origin="attachment", user_id=user_id)
     attachment = Attachment(
@@ -111,6 +112,7 @@ def test_attachment_citations_include_parent_mail_and_file_metadata() -> None:
 
     session = FakeSession()
     enriched_groups = get_metadata(
+        # get_metadata solo usa session.exec, que es lo único que implementa el fake
         session=session,  # type: ignore[arg-type]
         augmented_chunk_groups=grouped_chunks,
     )

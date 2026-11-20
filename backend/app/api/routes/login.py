@@ -1,14 +1,14 @@
 from datetime import timedelta
-from typing import Annotated, Any
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.security import OAuth2PasswordRequestForm
 
 from app import crud
 from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
 from app.core import security
 from app.core.config import settings
-from fastapi.security import OAuth2PasswordRequestForm
 from app.models import Message, NewPassword, Token, UserPublic, UserUpdate
 from app.utils import (
     generate_password_reset_token,
@@ -22,8 +22,7 @@ router = APIRouter(tags=["login"])
 
 @router.post("/login/access-token")
 def login_access_token(
-    session: SessionDep, 
-    body: OAuth2PasswordRequestForm = Depends()
+    session: SessionDep, body: OAuth2PasswordRequestForm = Depends()
 ) -> Token:
     """
     JWT compatible token login, get an access token for future requests

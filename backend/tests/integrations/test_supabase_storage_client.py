@@ -1,3 +1,4 @@
+from collections.abc import Generator
 from unittest.mock import Mock
 
 import pytest
@@ -7,7 +8,7 @@ from app.integrations import supabase_storage_client
 
 
 @pytest.fixture(autouse=True)
-def clear_supabase_storage_client_cache():
+def clear_supabase_storage_client_cache() -> Generator[None]:
     supabase_storage_client.get_supabase_storage_client.cache_clear()
     yield
     supabase_storage_client.get_supabase_storage_client.cache_clear()

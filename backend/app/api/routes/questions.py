@@ -14,6 +14,7 @@ router = APIRouter(prefix="/questions", tags=["questions"])
 
 logger = get_logger(__name__)
 
+
 @router.get("/", response_model=list[QuestionPublic])
 def read_questions(
     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 50
@@ -23,7 +24,10 @@ def read_questions(
     """
     if current_user.is_superuser:
         statement = (
-            select(Question).order_by(col(Question.created_at).desc()).offset(skip).limit(limit)
+            select(Question)
+            .order_by(col(Question.created_at).desc())
+            .offset(skip)
+            .limit(limit)
         )
         questions = session.exec(statement).all()
     else:

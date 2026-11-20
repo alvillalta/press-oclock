@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlmodel import Session
@@ -23,7 +23,7 @@ def create_random_mail(
     mail_in = MailCreate(
         subject=random_lower_string(),
         sender=random_email(),
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         body=body,
         external_id=random_lower_string()[:16],
     )
