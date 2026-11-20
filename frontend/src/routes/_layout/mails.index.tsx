@@ -5,10 +5,10 @@ import { Suspense } from "react"
 
 import { type MailPublic, MailsService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
-import { columns } from "@/components/Items/columns"
-import PendingItems from "@/components/Pending/PendingItems"
+import { columns } from "@/components/Mails/columns"
+import PendingMails from "@/components/Pending/PendingMails"
 
-function getItemsQueryOptions() {
+function getMailsQueryOptions() {
   return {
     queryFn: () => MailsService.readMails({ skip: 0, limit: 100 }),
     queryKey: ["mails"],
@@ -17,12 +17,12 @@ function getItemsQueryOptions() {
   }
 }
 
-export const Route = createFileRoute("/_layout/items/")({
-  component: ItemsIndex,
+export const Route = createFileRoute("/_layout/mails/")({
+  component: MailsIndex,
 })
 
-function ItemsTableContent() {
-  const { data: items } = useSuspenseQuery(getItemsQueryOptions())
+function MailsTableContent() {
+  const { data: mails } = useSuspenseQuery(getMailsQueryOptions())
   const navigate = useNavigate()
 
   const handleRowClick = (mail: MailPublic) => {
@@ -30,10 +30,10 @@ function ItemsTableContent() {
       return
     }
 
-    navigate({ to: "/items/$mailId", params: { mailId: mail.id } })
+    navigate({ to: "/mails/$mailId", params: { mailId: mail.id } })
   }
 
-  if (items.length === 0) {
+  if (mails.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <div className="mb-4 rounded-full bg-muted p-4">
@@ -48,19 +48,19 @@ function ItemsTableContent() {
   }
 
   return (
-    <DataTable columns={columns} data={items} onRowClick={handleRowClick} />
+    <DataTable columns={columns} data={mails} onRowClick={handleRowClick} />
   )
 }
 
-function ItemsTable() {
+function MailsTable() {
   return (
-    <Suspense fallback={<PendingItems />}>
-      <ItemsTableContent />
+    <Suspense fallback={<PendingMails />}>
+      <MailsTableContent />
     </Suspense>
   )
 }
 
-function ItemsIndex() {
+function MailsIndex() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -71,7 +71,7 @@ function ItemsIndex() {
           </p>
         </div>
       </div>
-      <ItemsTable />
+      <MailsTable />
     </div>
   )
 }

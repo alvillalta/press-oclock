@@ -3,7 +3,7 @@ import { Paperclip } from "lucide-react"
 
 import type { MailPublic } from "@/client"
 import { cn } from "@/lib/utils"
-import { ItemActionsMenu } from "./ItemActionsMenu"
+import { MailActionsMenu } from "./MailActionsMenu"
 
 export const columns: ColumnDef<MailPublic>[] = [
   {
@@ -54,7 +54,7 @@ export const columns: ColumnDef<MailPublic>[] = [
     header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <ItemActionsMenu item={row.original} />
+        <MailActionsMenu mail={row.original} />
       </div>
     ),
   },

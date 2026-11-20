@@ -16,10 +16,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
-import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
+import { Route as LayoutMailsRouteImport } from './routes/_layout/mails'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
-import { Route as LayoutItemsIndexRouteImport } from './routes/_layout/items.index'
-import { Route as LayoutItemsMailIdRouteImport } from './routes/_layout/items.$mailId'
+import { Route as LayoutMailsIndexRouteImport } from './routes/_layout/mails.index'
+import { Route as LayoutMailsMailIdRouteImport } from './routes/_layout/mails.$mailId'
 
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
@@ -55,9 +55,9 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutItemsRoute = LayoutItemsRouteImport.update({
-  id: '/items',
-  path: '/items',
+const LayoutMailsRoute = LayoutMailsRouteImport.update({
+  id: '/mails',
+  path: '/mails',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
@@ -65,15 +65,15 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutItemsIndexRoute = LayoutItemsIndexRouteImport.update({
+const LayoutMailsIndexRoute = LayoutMailsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => LayoutItemsRoute,
+  getParentRoute: () => LayoutMailsRoute,
 } as any)
-const LayoutItemsMailIdRoute = LayoutItemsMailIdRouteImport.update({
+const LayoutMailsMailIdRoute = LayoutMailsMailIdRouteImport.update({
   id: '/$mailId',
   path: '/$mailId',
-  getParentRoute: () => LayoutItemsRoute,
+  getParentRoute: () => LayoutMailsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -83,10 +83,10 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
-  '/items': typeof LayoutItemsRouteWithChildren
+  '/mails': typeof LayoutMailsRouteWithChildren
   '/settings': typeof LayoutSettingsRoute
-  '/items/$mailId': typeof LayoutItemsMailIdRoute
-  '/items/': typeof LayoutItemsIndexRoute
+  '/mails/$mailId': typeof LayoutMailsMailIdRoute
+  '/mails/': typeof LayoutMailsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -96,8 +96,8 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
-  '/items/$mailId': typeof LayoutItemsMailIdRoute
-  '/items': typeof LayoutItemsIndexRoute
+  '/mails/$mailId': typeof LayoutMailsMailIdRoute
+  '/mails': typeof LayoutMailsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,11 +107,11 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
-  '/_layout/items': typeof LayoutItemsRouteWithChildren
+  '/_layout/mails': typeof LayoutMailsRouteWithChildren
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
-  '/_layout/items/$mailId': typeof LayoutItemsMailIdRoute
-  '/_layout/items/': typeof LayoutItemsIndexRoute
+  '/_layout/mails/$mailId': typeof LayoutMailsMailIdRoute
+  '/_layout/mails/': typeof LayoutMailsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -122,10 +122,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
-    | '/items'
+    | '/mails'
     | '/settings'
-    | '/items/$mailId'
-    | '/items/'
+    | '/mails/$mailId'
+    | '/mails/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -135,8 +135,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/'
-    | '/items/$mailId'
-    | '/items'
+    | '/mails/$mailId'
+    | '/mails'
   id:
     | '__root__'
     | '/_layout'
@@ -145,11 +145,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_layout/admin'
-    | '/_layout/items'
+    | '/_layout/mails'
     | '/_layout/settings'
     | '/_layout/'
-    | '/_layout/items/$mailId'
-    | '/_layout/items/'
+    | '/_layout/mails/$mailId'
+    | '/_layout/mails/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -211,11 +211,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/items': {
-      id: '/_layout/items'
-      path: '/items'
-      fullPath: '/items'
-      preLoaderRoute: typeof LayoutItemsRouteImport
+    '/_layout/mails': {
+      id: '/_layout/mails'
+      path: '/mails'
+      fullPath: '/mails'
+      preLoaderRoute: typeof LayoutMailsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/admin': {
@@ -225,47 +225,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
-    '/_layout/items/': {
-      id: '/_layout/items/'
+    '/_layout/mails/': {
+      id: '/_layout/mails/'
       path: '/'
-      fullPath: '/items/'
-      preLoaderRoute: typeof LayoutItemsIndexRouteImport
-      parentRoute: typeof LayoutItemsRoute
+      fullPath: '/mails/'
+      preLoaderRoute: typeof LayoutMailsIndexRouteImport
+      parentRoute: typeof LayoutMailsRoute
     }
-    '/_layout/items/$mailId': {
-      id: '/_layout/items/$mailId'
+    '/_layout/mails/$mailId': {
+      id: '/_layout/mails/$mailId'
       path: '/$mailId'
-      fullPath: '/items/$mailId'
-      preLoaderRoute: typeof LayoutItemsMailIdRouteImport
-      parentRoute: typeof LayoutItemsRoute
+      fullPath: '/mails/$mailId'
+      preLoaderRoute: typeof LayoutMailsMailIdRouteImport
+      parentRoute: typeof LayoutMailsRoute
     }
   }
 }
 
-interface LayoutItemsRouteChildren {
-  LayoutItemsMailIdRoute: typeof LayoutItemsMailIdRoute
-  LayoutItemsIndexRoute: typeof LayoutItemsIndexRoute
+interface LayoutMailsRouteChildren {
+  LayoutMailsMailIdRoute: typeof LayoutMailsMailIdRoute
+  LayoutMailsIndexRoute: typeof LayoutMailsIndexRoute
 }
 
-const LayoutItemsRouteChildren: LayoutItemsRouteChildren = {
-  LayoutItemsMailIdRoute: LayoutItemsMailIdRoute,
-  LayoutItemsIndexRoute: LayoutItemsIndexRoute,
+const LayoutMailsRouteChildren: LayoutMailsRouteChildren = {
+  LayoutMailsMailIdRoute: LayoutMailsMailIdRoute,
+  LayoutMailsIndexRoute: LayoutMailsIndexRoute,
 }
 
-const LayoutItemsRouteWithChildren = LayoutItemsRoute._addFileChildren(
-  LayoutItemsRouteChildren,
+const LayoutMailsRouteWithChildren = LayoutMailsRoute._addFileChildren(
+  LayoutMailsRouteChildren,
 )
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
-  LayoutItemsRoute: typeof LayoutItemsRouteWithChildren
+  LayoutMailsRoute: typeof LayoutMailsRouteWithChildren
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
-  LayoutItemsRoute: LayoutItemsRouteWithChildren,
+  LayoutMailsRoute: LayoutMailsRouteWithChildren,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }

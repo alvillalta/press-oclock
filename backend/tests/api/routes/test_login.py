@@ -46,6 +46,15 @@ def test_use_access_token(
     assert "email" in result
 
 
+def test_use_invalid_access_token(client: TestClient) -> None:
+    r = client.post(
+        f"{settings.API_STR}/login/test-token",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert r.status_code == 401
+    assert r.headers["WWW-Authenticate"] == "Bearer"
+
+
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:

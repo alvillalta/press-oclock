@@ -27,7 +27,8 @@ export const AttachmentPublicSchema = {
     },
     type: 'object',
     required: ['id', 'filename', 'mime_type', 'extraction_status', 'created_at'],
-    title: 'AttachmentPublic'
+    title: 'AttachmentPublic',
+    description: 'Propiedades a devolver de Attachment.'
 } as const;
 
 export const AttachmentSignedUrlSchema = {
@@ -43,7 +44,8 @@ export const AttachmentSignedUrlSchema = {
     },
     type: 'object',
     required: ['url', 'expires_in'],
-    title: 'AttachmentSignedUrl'
+    title: 'AttachmentSignedUrl',
+    description: 'Enlace de descarga del archivo de Supabase Storage a devolver vía API.'
 } as const;
 
 export const Body_ingestMailSchema = {
@@ -198,7 +200,8 @@ export const MailPublicSchema = {
     },
     type: 'object',
     required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
-    title: 'MailPublic'
+    title: 'MailPublic',
+    description: 'Propiedades a devolver vía API para la vista de lista de correos en frontend.'
 } as const;
 
 export const MailResponseSchema = {
@@ -272,7 +275,8 @@ export const MailResponseSchema = {
     },
     type: 'object',
     required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
-    title: 'MailResponse'
+    title: 'MailResponse',
+    description: 'Propiedades a devolver vía API para la vista de lista de correo individual.'
 } as const;
 
 export const MailStagePublicSchema = {
@@ -317,7 +321,8 @@ export const MailStagePublicSchema = {
     },
     type: 'object',
     required: ['external_id', 'status'],
-    title: 'MailStagePublic'
+    title: 'MailStagePublic',
+    description: 'Propiedades a devolver de MailStage.'
 } as const;
 
 export const MessageSchema = {
@@ -363,11 +368,6 @@ export const PrivateUserCreateSchema = {
         full_name: {
             type: 'string',
             title: 'Full Name'
-        },
-        is_verified: {
-            type: 'boolean',
-            title: 'Is Verified',
-            default: false
         }
     },
     type: 'object',
@@ -389,8 +389,7 @@ export const QuestionPublicSchema = {
         },
         citations: {
             items: {
-                additionalProperties: true,
-                type: 'object'
+                '$ref': '#/components/schemas/SourceCitation'
             },
             type: 'array',
             title: 'Citations'
@@ -414,6 +413,35 @@ export const QuestionPublicSchema = {
     type: 'object',
     required: ['question', 'answer', 'id', 'user_id', 'created_at'],
     title: 'QuestionPublic'
+} as const;
+
+export const SourceCitationSchema = {
+    properties: {
+        source_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'Source Id'
+        },
+        origin: {
+            type: 'string',
+            title: 'Origin'
+        },
+        content: {
+            type: 'string',
+            maxLength: 800,
+            minLength: 1,
+            title: 'Content'
+        },
+        details: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Details'
+        }
+    },
+    type: 'object',
+    required: ['source_id', 'origin', 'content'],
+    title: 'SourceCitation',
+    description: 'Propiedades a devolver vía API para la citación de fuentes en la respuesta a la pregunta de un usuario.'
 } as const;
 
 export const TokenSchema = {
@@ -545,7 +573,8 @@ export const UserPublicSchema = {
     },
     type: 'object',
     required: ['email', 'id'],
-    title: 'UserPublic'
+    title: 'UserPublic',
+    description: 'Propiedades a devolver vía API de un usuario.'
 } as const;
 
 export const UserRegisterSchema = {
@@ -677,7 +706,8 @@ export const UsersPublicSchema = {
     },
     type: 'object',
     required: ['data', 'count'],
-    title: 'UsersPublic'
+    title: 'UsersPublic',
+    description: 'Propiedades a devolver vía API de varios usuarios.'
 } as const;
 
 export const ValidationErrorSchema = {

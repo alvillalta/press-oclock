@@ -410,7 +410,7 @@ QuestionEmbedding = Annotated[
 class QuestionCreate(SQLModel):
     question: QuestionBase
     answer: str
-    citations: list[dict[str, Any]] = Field(default_factory=list, sa_type=JSON)
+    citations: list[dict[str, Any]] = Field(default_factory=list, sa_type=JSON)  # Citations viene aquí con Any porque como al crearse se trata de un JSON serializado no guarda tipos
 
 
 class Question(QuestionCreate, table=True):
@@ -426,7 +426,11 @@ class Question(QuestionCreate, table=True):
 
 
 # Propiedades a devolver vía API
-class QuestionPublic(QuestionCreate):
+# No hereda de QuestionCreate para publicar las citas con su forma (SourceCitation) y que el cliente generado la conozca
+class QuestionPublic(SQLModel):
+    question: QuestionBase
+    answer: str
+    citations: list[SourceCitation] = Field(default_factory=list)
     id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime

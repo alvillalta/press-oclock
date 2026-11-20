@@ -34,7 +34,10 @@ import { handleError } from "@/utils"
 const formSchema = z
   .object({
     email: z.email({ message: "Email no válido" }),
-    full_name: z.string().optional(),
+    full_name: z
+      .string()
+      .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+      .optional(),
     password: z
       .string()
       .min(8, { message: "La contraseña debe tener al menos 8 caracteres" })

@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 
-export const Route = createFileRoute("/_layout/items")({
-  component: Items,
+export const Route = createFileRoute("/_layout/mails")({
+  component: Mails,
   head: () => ({
     meta: [
       {
@@ -11,6 +11,6 @@ export const Route = createFileRoute("/_layout/items")({
   }),
 })
 
-function Items() {
+function Mails() {
   return <Outlet />
 }

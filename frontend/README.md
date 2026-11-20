@@ -1,4 +1,6 @@
-# FastAPI Project - Frontend
+# Press O'Clock - Frontend
+
+The Press O'Clock web interface: users read the mails ingested by the backend and ask questions about them, which the backend answers with its RAG system. Superusers also manage user accounts. The interface is in Spanish.
 
 The frontend is built with [Vite](https://vitejs.dev/), [React](https://reactjs.org/), [TypeScript](https://www.typescriptlang.org/), [TanStack Query](https://tanstack.com/query), [TanStack Router](https://tanstack.com/router) and [Tailwind CSS](https://tailwindcss.com/).
 
@@ -19,39 +21,19 @@ Notice that this live server is not running inside Docker, it's for local develo
 
 Check the file `package.json` to see other available options.
 
-### Removing the frontend
-
-If you are developing an API-only app and want to remove the frontend, you can do it easily:
-
-* Remove the `./frontend` directory.
-
-* In the `compose.yml` file, remove the whole service / section `frontend`.
-
-* In the `compose.override.yml` file, remove the whole service / section `frontend` and `playwright`.
-
-Done, you have a frontend-less (api-only) app. 🤓
-
----
-
-If you want, you can also remove the `FRONTEND` environment variables from:
-
-* `.env`
-* `./scripts/*.sh`
-
-But it would be only to clean them up, leaving them won't really have any effect either way.
-
 ## Generate Client
 
 ### Automatically
 
-* Activate the backend virtual environment.
-* From the top level project directory, run the script:
+From the top level project directory, run the script:
 
 ```bash
-bash ./scripts/generate-client.sh
+TEST_ENV_FILE=tests/test.env bash ./scripts/generate-client.sh
 ```
 
-* Commit the changes.
+`TEST_ENV_FILE` makes the backend read `backend/tests/test.env` instead of the real `.env`. That file sets `ENVIRONMENT=local`, so the generated client also includes `PrivateService`, which the end-to-end tests use.
+
+Commit the changes.
 
 ### Manually
 
@@ -115,7 +97,7 @@ The end-to-end tests share the test database with the backend tests: do not run 
 ### Pending work
 
 * **CI:** the `Playwright Tests` workflow and the `playwright` service in `compose.override.yml` still use the old setup with the real `.env`. The workflow only runs when triggered manually from GitHub Actions, and the service only starts with `--profile e2e`.
-* **Tests for this project's features:** the current tests only cover what the template provides: login, sign up, password recovery, user settings and user administration. There are no tests for mails (`/items`) or questions.
+* **Tests for this project's features:** the current tests only cover what the template provides: login, sign up, password recovery, user settings and user administration. There are no tests for mails (`/mails`) or questions yet: they are postponed until those screens are stable. The planned approach is to seed each test's data through new `/private` endpoints (like `createUser` in `tests/utils/privateApi.ts`) and to mock the RAG answer of `POST /api/questions/` with Playwright's `page.route`, so that no test calls OpenAI or TypeSafe.
 * **Review against the template:** this project started from commit `38302d7` (2026-05-29) of the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template). List what has changed upstream in the end-to-end setup since then:
 
   ```bash

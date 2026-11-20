@@ -6,11 +6,26 @@ function extractErrorMessage(err: ApiError): string {
     return err.message
   }
 
-  const errDetail = (err.body as any)?.detail
+  // detail es un texto en los HTTPException y una lista de errores en las validaciones (422)
+  const errDetail =
+    typeof err.body === "object" && err.body !== null && "detail" in err.body
+      ? err.body.detail
+      : undefined
   if (Array.isArray(errDetail) && errDetail.length > 0) {
-    return errDetail[0].msg
+    const firstError: unknown = errDetail[0]
+    if (
+      typeof firstError === "object" &&
+      firstError !== null &&
+      "msg" in firstError &&
+      typeof firstError.msg === "string"
+    ) {
+      return firstError.msg
+    }
   }
-  return errDetail || "Ha ocurrido un error inesperado."
+  if (typeof errDetail === "string" && errDetail) {
+    return errDetail
+  }
+  return "Ha ocurrido un error inesperado."
 }
 
 export const handleError = function (

@@ -1,16 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
 import { MailsService, type QuestionPublic, QuestionsService } from "@/client"
-
-type QuestionCitation = {
-  source_id: string
-  origin: string
-  content: string
-  details: Record<string, unknown>
-}
 
 const dashboardSearchSchema = z.object({
   questionId: z.string().optional().catch(undefined),
@@ -22,7 +15,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: "Dashboard - Press O'clock",
+        title: "Inicio - Press O'clock",
       },
     ],
   }),
@@ -88,30 +81,7 @@ function Dashboard() {
     }
   }, [selectedQuestion.data])
 
-  const mappedCitations = useMemo<QuestionCitation[]>(() => {
-    const rawCitations = displayedQuestion?.citations
-    if (!rawCitations) {
-      return []
-    }
-
-    return rawCitations.slice(0, 3).map((citation) => {
-      const sourceRecord = citation as Record<string, unknown>
-      const rawDetails = sourceRecord.details
-      const details =
-        typeof rawDetails === "object" &&
-        rawDetails !== null &&
-        !Array.isArray(rawDetails)
-          ? (rawDetails as Record<string, unknown>)
-          : {}
-
-      return {
-        source_id: String(sourceRecord.source_id ?? ""),
-        origin: String(sourceRecord.origin ?? ""),
-        content: String(sourceRecord.content ?? ""),
-        details,
-      }
-    })
-  }, [displayedQuestion])
+  const visibleCitations = (displayedQuestion?.citations ?? []).slice(0, 3)
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -135,7 +105,7 @@ function Dashboard() {
       queryFn: () => MailsService.readMail({ id: mailId }),
     })
 
-    navigate({ to: "/items/$mailId", params: { mailId } })
+    navigate({ to: "/mails/$mailId", params: { mailId } })
   }
 
   const resetToInitialLayout = useCallback(() => {
@@ -225,10 +195,10 @@ function Dashboard() {
                 {displayedQuestion.answer}
               </div>
 
-              {mappedCitations.length > 0 && (
+              {visibleCitations.length > 0 && (
                 <div className="rounded-2xl border border-border bg-muted/40 p-4">
                   <div className="space-y-4">
-                    {mappedCitations.map((source, index) => (
+                    {visibleCitations.map((source, index) => (
                       <button
                         type="button"
                         key={`${source.source_id}-${index}`}
@@ -241,7 +211,7 @@ function Dashboard() {
                             source.origin === "attachment"
                           ) {
                             void handleSourceClick(
-                              String(source.details.mail_id ?? ""),
+                              String(source.details?.mail_id ?? ""),
                             )
                           }
                         }}
@@ -252,7 +222,7 @@ function Dashboard() {
                         </p>
                         <div className="mt-3 space-y-1 text-xs text-muted-foreground">
                           <p>origen: {source.origin || "-"}</p>
-                          {Object.entries(source.details)
+                          {Object.entries(source.details ?? {})
                             .filter(
                               ([key]) =>
                                 key !== "mail_id" && key !== "attachment_id",

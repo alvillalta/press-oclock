@@ -8,13 +8,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import DeleteItem from "../Items/DeleteItem"
+import DeleteMail from "./DeleteMail"
 
-interface ItemActionsMenuProps {
-  item: MailPublic
+interface MailActionsMenuProps {
+  mail: MailPublic
 }
 
-export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
+export const MailActionsMenu = ({ mail }: MailActionsMenuProps) => {
   const [open, setOpen] = useState(false)
 
   return (
@@ -32,7 +32,7 @@ export const ItemActionsMenu = ({ item }: ItemActionsMenuProps) => {
         align="end"
         onClick={(event) => event.stopPropagation()}
       >
-        <DeleteItem id={item.id} onSuccess={() => setOpen(false)} />
+        <DeleteMail id={mail.id} onSuccess={() => setOpen(false)} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

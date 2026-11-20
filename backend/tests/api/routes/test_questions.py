@@ -61,6 +61,46 @@ def test_delete_own_question_removes_it_from_storage_and_reads(
     assert all(item["id"] != str(question_id) for item in list_response.json())
 
 
+def test_read_question_returns_typed_citations(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db: Session,
+) -> None:
+    source_id = uuid.uuid4()
+    mail_id = uuid.uuid4()
+    question = Question(
+        question="What is in my inbox?",
+        answer="There is an invoice.",
+        citations=[
+            {
+                "source_id": str(source_id),
+                "origin": "mail",
+                "content": "Invoice attached.",
+                "details": {"mail_id": str(mail_id), "subject": "Invoice"},
+            }
+        ],
+        user_id=get_normal_user(db).id,
+    )
+    db.add(question)
+    db.commit()
+    db.refresh(question)
+
+    response = client.get(
+        f"{settings.API_STR}/questions/{question.id}",
+        headers=normal_user_token_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["citations"] == [
+        {
+            "source_id": str(source_id),
+            "origin": "mail",
+            "content": "Invoice attached.",
+            "details": {"mail_id": str(mail_id), "subject": "Invoice"},
+        }
+    ]
+
+
 def test_delete_question_not_found(
     client: TestClient,
     normal_user_token_headers: dict[str, str],

@@ -19,23 +19,23 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
-interface DeleteItemProps {
+interface DeleteMailProps {
   id?: string
   onSuccess: () => void
 }
 
-const DeleteItem = ({ id, onSuccess }: DeleteItemProps) => {
+const DeleteMail = ({ id, onSuccess }: DeleteMailProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { handleSubmit } = useForm()
 
-  const deleteItem = async (mailId: string) => {
+  const deleteMail = async (mailId: string) => {
     await MailsService.deleteMail({ id: mailId })
   }
 
   const mutation = useMutation({
-    mutationFn: deleteItem,
+    mutationFn: deleteMail,
     onSuccess: () => {
       showSuccessToast("El correo se eliminó correctamente")
       setIsOpen(false)
@@ -93,4 +93,4 @@ const DeleteItem = ({ id, onSuccess }: DeleteItemProps) => {
   )
 }
 
-export default DeleteItem
+export default DeleteMail

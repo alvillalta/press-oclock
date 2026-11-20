@@ -14,7 +14,7 @@ import { User } from "./User"
 
 const baseItems: Item[] = [
   { icon: Search, title: "Nueva búsqueda", path: "/" },
-  { icon: Mail, title: "Correos", path: "/items" },
+  { icon: Mail, title: "Correos", path: "/mails" },
 ]
 
 export function AppSidebar() {

@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, GetMailAttachmentSignedUrlData, GetMailAttachmentSignedUrlResponse, ReadMailAttachmentTextData, ReadMailAttachmentTextResponse, PrivateCreateUserData, PrivateCreateUserResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, MailsReadAttachmentSignedUrlData, MailsReadAttachmentSignedUrlResponse, MailsReadTextAttachmentData, MailsReadTextAttachmentResponse, PrivateCreateUserData, PrivateCreateUserResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class LoginService {
     /**
@@ -200,7 +200,7 @@ export class MailsService {
      * @returns AttachmentSignedUrl Successful Response
      * @throws ApiError
      */
-    public static getMailAttachmentSignedUrl(data: GetMailAttachmentSignedUrlData): CancelablePromise<GetMailAttachmentSignedUrlResponse> {
+    public static readAttachmentSignedUrl(data: MailsReadAttachmentSignedUrlData): CancelablePromise<MailsReadAttachmentSignedUrlResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/mails/{mail_id}/attachments/{attachment_id}/signed-url',
@@ -225,7 +225,7 @@ export class MailsService {
      * @returns string Successful Response
      * @throws ApiError
      */
-    public static readMailAttachmentText(data: ReadMailAttachmentTextData): CancelablePromise<ReadMailAttachmentTextResponse> {
+    public static readTextAttachment(data: MailsReadTextAttachmentData): CancelablePromise<MailsReadTextAttachmentResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/mails/{mail_id}/attachments/{attachment_id}/text',

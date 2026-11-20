@@ -6,7 +6,7 @@ import { useState } from "react"
 import { type AttachmentPublic, MailsService } from "@/client"
 import { Button } from "@/components/ui/button"
 
-export const Route = createFileRoute("/_layout/items/$mailId")({
+export const Route = createFileRoute("/_layout/mails/$mailId")({
   component: MailDetailPage,
   head: () => ({
     meta: [
@@ -83,7 +83,7 @@ function AttachmentCard({
   const previewText = useQuery({
     queryKey: ["mail-attachment-text", mailId, attachment.id],
     queryFn: () =>
-      MailsService.readMailAttachmentText({
+      MailsService.readTextAttachment({
         mailId,
         attachmentId: attachment.id,
       }),
@@ -93,7 +93,7 @@ function AttachmentCard({
   const openStoredFile = async (download: boolean) => {
     const newWindow = window.open("about:blank", "_blank")
     try {
-      const signedUrl = await MailsService.getMailAttachmentSignedUrl({
+      const signedUrl = await MailsService.readAttachmentSignedUrl({
         mailId,
         attachmentId: attachment.id,
         download,

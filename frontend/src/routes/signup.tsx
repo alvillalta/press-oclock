@@ -25,7 +25,8 @@ const formSchema = z
     email: z.email({ message: "Email no válido" }),
     full_name: z
       .string()
-      .min(1, { message: "El nombre completo es obligatorio" }),
+      .min(1, { message: "El nombre completo es obligatorio" })
+      .max(255, { message: "El nombre no puede superar los 255 caracteres" }),
     password: z
       .string()
       .min(1, { message: "La contraseña es obligatoria" })
