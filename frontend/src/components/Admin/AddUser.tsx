@@ -114,7 +114,10 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Email <span className="text-destructive">*</span>
+                      Email{" "}
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -153,7 +156,10 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Contraseña <span className="text-destructive">*</span>
+                      Contraseña{" "}
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -175,7 +181,9 @@ const AddUser = () => {
                   <FormItem>
                     <FormLabel>
                       Confirmar contraseña{" "}
-                      <span className="text-destructive">*</span>
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
                       <Input

@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test"
-
-import { randomEmail, randomPassword } from "./utils/random"
-import { logInUser, signUpNewUser } from "./utils/user"
-
-test.use({ storageState: { cookies: [], origins: [] } })
+import { createRandomUser } from "./utils/privateApi.ts"
+import { randomEmail, randomPassword } from "./utils/random.ts"
+import { logInUser, signUpNewUser } from "./utils/user.ts"
 
 test("Sign up and log in with the new account", async ({ page }) => {
   const email = randomEmail()
@@ -11,19 +9,19 @@ test("Sign up and log in with the new account", async ({ page }) => {
 
   await signUpNewUser(page, "Test User", email, password)
   await logInUser(page, email, password)
+
+  await expect(page.getByTestId("user-menu")).toContainText(email)
 })
 
 test("Sign up with existing email", async ({ page }) => {
-  const email = randomEmail()
-  const password = randomPassword()
-
-  await signUpNewUser(page, "Test User", email, password)
+  const user = await createRandomUser()
 
   await page.goto("/signup")
-  await page.getByTestId("full-name-input").fill("Test User")
-  await page.getByTestId("email-input").fill(email)
-  await page.getByTestId("password-input").fill(password)
-  await page.getByTestId("confirm-password-input").fill(password)
+  await page.getByLabel("Nombre completo").fill("Test User")
+  await page.getByLabel("Email").fill(user.email)
+  // exact: sin él "Contraseña" también encontraría "Confirmar contraseña" y el botón "Mostrar contraseña"
+  await page.getByLabel("Contraseña", { exact: true }).fill(user.password)
+  await page.getByLabel("Confirmar contraseña").fill(user.password)
   await page.getByRole("button", { name: "Registrarse" }).click()
 
   // Mensaje del backend: sus errores no se traducen

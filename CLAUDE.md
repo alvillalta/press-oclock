@@ -47,7 +47,7 @@ Style guide for working in this repository. These are defaults: an explicit inst
 
 - Before reporting work as done, run the linter and type checker for the code you touched and fix what they report.
 - Never claim something works without having checked it. If a check was skipped or failed, say so.
-- Run the Playwright end-to-end tests only with `bash scripts/test-e2e.sh`, which starts their test database. Never run `bun run test`, `bun run test:ui` or `bunx playwright test` directly, and never at the same time as the backend tests: both suites share the test database. See `frontend/README.md`.
+- Run the Playwright end-to-end tests only with `bash scripts/test-e2e.sh` (or `bun run test`, which calls it), because it starts their test database. Never run `bunx playwright test` directly, and never at the same time as the backend tests: both suites share the test database. See `frontend/README.md`.
 
 ```bash
 # Backend: lint, format, types
@@ -55,7 +55,8 @@ uv run --project backend ruff check backend/app backend/tests
 uv run --project backend ruff format --check backend/app backend/tests
 uv run --project backend mypy --config-file backend/pyproject.toml backend/app backend/tests
 
-# Frontend: lint/format, then types and production build
+# Frontend: lint/format, types (including the e2e tests), then production build
 bun run lint
+bun run --filter frontend typecheck
 bun run --filter frontend build
 ```

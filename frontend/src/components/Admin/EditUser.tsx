@@ -124,7 +124,10 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Email <span className="text-destructive">*</span>
+                      Email{" "}
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
                       <Input

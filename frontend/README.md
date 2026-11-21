@@ -83,7 +83,7 @@ bash scripts/test-e2e.sh --ui
 bash scripts/test-e2e.sh tests/login.spec.ts
 ```
 
-Do not run them with `bun run test`, `bun run test:ui` or `bunx playwright test` directly: those commands do not start the test database.
+`bun run test` calls the same script and also passes its arguments to Playwright (for example `bun run test --ui`). Do not run `bunx playwright test` directly: it does not start the test database.
 
 **How they are isolated from the real `.env`:**
 
@@ -94,17 +94,18 @@ Do not run them with `bun run test`, `bun run test:ui` or `bunx playwright test`
 
 The end-to-end tests share the test database with the backend tests: do not run both suites at the same time.
 
+**Writing a new test:**
+
+* Each test creates its own random user and data. The suite runs in parallel (`fullyParallel`), and a normal user only sees their own mails and questions, so tests do not see each other's data.
+* Seed data through the `/private` endpoints (`createRandomUser`, `createMail` and `createQuestion` in `tests/utils/privateApi.ts`). Use the UI only for the flow the test is checking.
+* The superuser from `backend/tests/test.env` is shared by all tests: log in with it, but never change its password or its data.
+* Locate form fields with `getByLabel`. Use `getByRole` with the accessible name when the label has decorative content (the `*` of required fields in the admin forms), and `exact: true` when a name is part of another one (`Contraseña` and `Confirmar contraseña`).
+* Keep each test's assertions in the test itself, with `expect` (`toHaveURL`, `toBeVisible`...).
+* No test calls OpenAI or TypeSafe: responses that depend on them, like the RAG answer (`POST /api/questions/`), are mocked in the browser with Playwright's `page.route`.
+
 ### Pending work
 
 * **CI:** the `Playwright Tests` workflow and the `playwright` service in `compose.override.yml` still use the old setup with the real `.env`. The workflow only runs when triggered manually from GitHub Actions, and the service only starts with `--profile e2e`.
-* **Tests for this project's features:** the current tests only cover what the template provides: login, sign up, password recovery, user settings and user administration. There are no tests for mails (`/mails`) or questions yet: they are postponed until those screens are stable. The planned approach is to seed each test's data through new `/private` endpoints (like `createUser` in `tests/utils/privateApi.ts`) and to mock the RAG answer of `POST /api/questions/` with Playwright's `page.route`, so that no test calls OpenAI or TypeSafe.
-* **Review against the template:** this project started from commit `38302d7` (2026-05-29) of the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template). List what has changed upstream in the end-to-end setup since then:
-
-  ```bash
-  git remote add template https://github.com/fastapi/full-stack-fastapi-template.git
-  git fetch template
-  git log --oneline 38302d7..template/master -- frontend/tests frontend/playwright.config.ts frontend/Dockerfile.playwright .github/workflows/playwright.yml compose.override.yml
-  ```
 
 * **`.env` in CI:** `.github/workflows/playwright.yml` does not create a `.env` file, and `compose.yml` does not start without one.
 * **Re-enable the workflow:** add the `pull_request` trigger back to `.github/workflows/playwright.yml`, and use `main` if you add a `push` trigger.

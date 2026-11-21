@@ -1,23 +1,18 @@
 import { expect, test } from "@playwright/test"
-import { createUser } from "./utils/privateApi.ts"
-import { randomEmail, randomPassword } from "./utils/random"
-import { logInUser, logOutUser } from "./utils/user"
-
-test.use({ storageState: { cookies: [], origins: [] } })
+import { createRandomUser } from "./utils/privateApi.ts"
+import { randomPassword } from "./utils/random.ts"
+import { logInUser, logOutUser } from "./utils/user.ts"
 
 test("Update password and log in with the new one", async ({ page }) => {
-  const email = randomEmail()
-  const password = randomPassword()
+  const user = await createRandomUser()
   const newPassword = randomPassword()
-
-  await createUser({ email, password })
-  await logInUser(page, email, password)
+  await logInUser(page, user.email, user.password)
 
   await page.goto("/settings")
   await page.getByRole("tab", { name: "Contraseña" }).click()
-  await page.getByTestId("current-password-input").fill(password)
-  await page.getByTestId("new-password-input").fill(newPassword)
-  await page.getByTestId("confirm-password-input").fill(newPassword)
+  await page.getByLabel("Contraseña actual").fill(user.password)
+  await page.getByLabel("Nueva contraseña").fill(newPassword)
+  await page.getByLabel("Confirmar contraseña").fill(newPassword)
   await page.getByRole("button", { name: "Actualizar contraseña" }).click()
 
   await expect(
@@ -25,5 +20,5 @@ test("Update password and log in with the new one", async ({ page }) => {
   ).toBeVisible()
 
   await logOutUser(page)
-  await logInUser(page, email, newPassword)
+  await logInUser(page, user.email, newPassword)
 })

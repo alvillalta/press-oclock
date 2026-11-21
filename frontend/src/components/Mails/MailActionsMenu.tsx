@@ -23,6 +23,7 @@ export const MailActionsMenu = ({ mail }: MailActionsMenuProps) => {
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Acciones del correo"
           onClick={(event) => event.stopPropagation()}
         >
           <EllipsisVertical />

@@ -100,7 +100,6 @@ function SignUp() {
                   <FormLabel>Nombre completo</FormLabel>
                   <FormControl>
                     <Input
-                      data-testid="full-name-input"
                       placeholder="Nombre y apellidos"
                       type="text"
                       {...field}
@@ -119,7 +118,6 @@ function SignUp() {
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      data-testid="email-input"
                       placeholder="usuario@ejemplo.com"
                       type="email"
                       {...field}
@@ -137,11 +135,7 @@ function SignUp() {
                 <FormItem>
                   <FormLabel>Contraseña</FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      data-testid="password-input"
-                      placeholder="Contraseña"
-                      {...field}
-                    />
+                    <PasswordInput placeholder="Contraseña" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -156,7 +150,6 @@ function SignUp() {
                   <FormLabel>Confirmar contraseña</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      data-testid="confirm-password-input"
                       placeholder="Confirmar contraseña"
                       {...field}
                     />

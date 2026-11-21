@@ -355,6 +355,106 @@ export const NewPasswordSchema = {
     title: 'NewPassword'
 } as const;
 
+export const PrivateAttachmentCreateSchema = {
+    properties: {
+        filename: {
+            type: 'string',
+            title: 'Filename'
+        },
+        mime_type: {
+            type: 'string',
+            title: 'Mime Type'
+        }
+    },
+    type: 'object',
+    required: ['filename', 'mime_type'],
+    title: 'PrivateAttachmentCreate'
+} as const;
+
+export const PrivateMailCreateSchema = {
+    properties: {
+        user_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'User Id'
+        },
+        sender: {
+            type: 'string',
+            format: 'email',
+            title: 'Sender'
+        },
+        subject: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Subject'
+        },
+        body: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Body'
+        },
+        received_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Received At'
+        },
+        attachments: {
+            items: {
+                '$ref': '#/components/schemas/PrivateAttachmentCreate'
+            },
+            type: 'array',
+            title: 'Attachments',
+            default: []
+        }
+    },
+    type: 'object',
+    required: ['user_id', 'sender', 'received_at'],
+    title: 'PrivateMailCreate'
+} as const;
+
+export const PrivateQuestionCreateSchema = {
+    properties: {
+        user_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'User Id'
+        },
+        question: {
+            type: 'string',
+            maxLength: 800,
+            minLength: 1,
+            title: 'Question'
+        },
+        answer: {
+            type: 'string',
+            title: 'Answer'
+        },
+        citations: {
+            items: {
+                '$ref': '#/components/schemas/SourceCitation'
+            },
+            type: 'array',
+            title: 'Citations',
+            default: []
+        }
+    },
+    type: 'object',
+    required: ['user_id', 'question', 'answer'],
+    title: 'PrivateQuestionCreate'
+} as const;
+
 export const PrivateUserCreateSchema = {
     properties: {
         email: {

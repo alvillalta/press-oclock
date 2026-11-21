@@ -96,6 +96,27 @@ export type NewPassword = {
     new_password: string;
 };
 
+export type PrivateAttachmentCreate = {
+    filename: string;
+    mime_type: string;
+};
+
+export type PrivateMailCreate = {
+    user_id: string;
+    sender: string;
+    subject?: (string | null);
+    body?: (string | null);
+    received_at: string;
+    attachments?: Array<PrivateAttachmentCreate>;
+};
+
+export type PrivateQuestionCreate = {
+    user_id: string;
+    question: string;
+    answer: string;
+    citations?: Array<SourceCitation>;
+};
+
 export type PrivateUserCreate = {
     email: string;
     password: string;
@@ -261,6 +282,18 @@ export type PrivateCreateUserData = {
 };
 
 export type PrivateCreateUserResponse = (UserPublic);
+
+export type PrivateCreateMailData = {
+    requestBody: PrivateMailCreate;
+};
+
+export type PrivateCreateMailResponse = (MailPublic);
+
+export type PrivateCreateQuestionData = {
+    requestBody: PrivateQuestionCreate;
+};
+
+export type PrivateCreateQuestionResponse = (QuestionPublic);
 
 export type QuestionsReadQuestionsData = {
     limit?: number;

@@ -87,7 +87,6 @@ function Login() {
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      data-testid="email-input"
                       placeholder="usuario@ejemplo.com"
                       type="email"
                       {...field}
@@ -113,11 +112,7 @@ function Login() {
                     </RouterLink>
                   </div>
                   <FormControl>
-                    <PasswordInput
-                      data-testid="password-input"
-                      placeholder="Contraseña"
-                      {...field}
-                    />
+                    <PasswordInput placeholder="Contraseña" {...field} />
                   </FormControl>
                   <FormMessage className="text-xs" />
                 </FormItem>

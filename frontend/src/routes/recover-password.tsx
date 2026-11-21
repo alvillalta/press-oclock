@@ -99,7 +99,6 @@ function RecoverPassword() {
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      data-testid="email-input"
                       placeholder="usuario@ejemplo.com"
                       type="email"
                       {...field}

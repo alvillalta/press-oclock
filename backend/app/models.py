@@ -410,7 +410,9 @@ QuestionEmbedding = Annotated[
 class QuestionCreate(SQLModel):
     question: QuestionBase
     answer: str
-    citations: list[dict[str, Any]] = Field(default_factory=list, sa_type=JSON)  # Citations viene aquí con Any porque como al crearse se trata de un JSON serializado no guarda tipos
+    citations: list[dict[str, Any]] = Field(
+        default_factory=list, sa_type=JSON
+    )  # Citations viene aquí con Any porque como al crearse se trata de un JSON serializado no guarda tipos
 
 
 class Question(QuestionCreate, table=True):

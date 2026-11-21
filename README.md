@@ -268,7 +268,6 @@ press-oclock/
 │   │
 │   ├── tests/
 │   │   ├── admin.spec.ts           # Admin feature tests
-│   │   ├── auth.setup.ts           # Authentication setup
 │   │   ├── login.spec.ts           # Login tests
 │   │   ├── sign-up.spec.ts         # Sign-up tests
 │   │   ├── user-settings.spec.ts   # User settings tests

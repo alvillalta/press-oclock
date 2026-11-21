@@ -7,7 +7,8 @@ from app.utils import generate_test_email, send_email
 
 router = APIRouter(prefix="/utils", tags=["utils"])
 
-
+# Envía un email de prueba a la dirección de correo que se indique para comprobar que la configuración SMTP funciona
+# Solo lo puede usar un superusuario
 @router.post(
     "/test-email/",
     dependencies=[Depends(get_current_active_superuser)],
@@ -25,7 +26,7 @@ def test_email(email_to: EmailStr) -> Message:
     )
     return Message(message="Test email sent")
 
-
+# Responde True para comprobar que el backend está en marcha
 @router.get("/health-check/")
 async def health_check() -> bool:
     return True

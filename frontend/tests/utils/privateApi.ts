@@ -1,22 +1,61 @@
-// Note: the `PrivateService` is only available when generating the client
-// for local environments
-import { OpenAPI, PrivateService } from "../../src/client"
+// PrivateService solo existe si el cliente se genera con ENVIRONMENT=local (ver frontend/README.md)
+import {
+  OpenAPI,
+  type PrivateAttachmentCreate,
+  PrivateService,
+  type SourceCitation,
+} from "../../src/client"
 import { backendUrl } from "../config.ts"
+import { randomEmail, randomPassword } from "./random.ts"
 
+// Estas peticiones salen del proceso Node de Playwright, no del navegador: main.tsx no configura aquí el cliente
 OpenAPI.BASE = backendUrl
 
-export const createUser = async ({
-  email,
-  password,
+// Usuario propio por test: un usuario normal solo ve sus correos y preguntas, así los tests en paralelo no se ven entre sí.
+// Devuelve también la contraseña, que la API no incluye en la respuesta
+export const createRandomUser = async () => {
+  const password = randomPassword()
+  const user = await PrivateService.createUser({
+    requestBody: { email: randomEmail(), password, full_name: "Test User" },
+  })
+  return { ...user, password }
+}
+
+export const createMail = async ({
+  userId,
+  subject,
+  body,
+  attachments = [],
 }: {
-  email: string
-  password: string
+  userId: string
+  subject: string
+  body: string
+  attachments?: PrivateAttachmentCreate[]
 }) => {
-  return await PrivateService.createUser({
+  return await PrivateService.createMail({
     requestBody: {
-      email,
-      password,
-      full_name: "Test User",
+      user_id: userId,
+      sender: "remitente@example.com",
+      subject,
+      body,
+      received_at: new Date().toISOString(),
+      attachments,
     },
+  })
+}
+
+export const createQuestion = async ({
+  userId,
+  question,
+  answer,
+  citations = [],
+}: {
+  userId: string
+  question: string
+  answer: string
+  citations?: SourceCitation[]
+}) => {
+  return await PrivateService.createQuestion({
+    requestBody: { user_id: userId, question, answer, citations },
   })
 }

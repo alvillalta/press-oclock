@@ -32,6 +32,14 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({
     onError: handleApiError,
   }),
+  defaultOptions: {
+    queries: {
+      // Un 401 no se arregla reintentando: sin esto, la sesión caducada tarda unos 7 s en cerrarse
+      retry: (failureCount, error) =>
+        !(error instanceof ApiError && error.status === 401) &&
+        failureCount < 3,
+    },
+  },
 })
 
 const router = createRouter({ routeTree })

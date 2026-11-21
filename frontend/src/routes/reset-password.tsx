@@ -113,11 +113,7 @@ function ResetPassword() {
                 <FormItem>
                   <FormLabel>Nueva contraseña</FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      data-testid="new-password-input"
-                      placeholder="Nueva contraseña"
-                      {...field}
-                    />
+                    <PasswordInput placeholder="Nueva contraseña" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -132,7 +128,6 @@ function ResetPassword() {
                   <FormLabel>Confirmar contraseña</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      data-testid="confirm-password-input"
                       placeholder="Confirmar contraseña"
                       {...field}
                     />

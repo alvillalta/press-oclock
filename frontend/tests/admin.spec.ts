@@ -1,21 +1,29 @@
 import { expect, test } from "@playwright/test"
-import { createUser } from "./utils/privateApi"
-import { randomEmail, randomPassword } from "./utils/random"
-import { logInUser } from "./utils/user"
+import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
+import { createRandomUser } from "./utils/privateApi.ts"
+import { randomEmail, randomPassword } from "./utils/random.ts"
+import { logInUser } from "./utils/user.ts"
 
-// Usa la sesión del superusuario que guarda auth.setup.ts
 test("Superuser creates a new user", async ({ page }) => {
   const email = randomEmail()
   const password = randomPassword()
 
+  await logInUser(page, firstSuperuser, firstSuperuserPassword)
   await page.goto("/admin")
   await page.getByRole("button", { name: "Añadir usuario" }).click()
 
-  await page.getByPlaceholder("Email").fill(email)
-  await page.getByPlaceholder("Nombre completo").fill("Test User Admin")
+  // Las etiquetas llevan un "*" decorativo que getByLabel sí lee; getByRole usa el nombre accesible, sin él
+  await page.getByRole("textbox", { name: "Email" }).fill(email)
+  await page
+    .getByRole("textbox", { name: "Nombre completo" })
+    .fill("Test User Admin")
   // exact: sin él "Contraseña" también encontraría "Confirmar contraseña"
-  await page.getByPlaceholder("Contraseña", { exact: true }).fill(password)
-  await page.getByPlaceholder("Confirmar contraseña").fill(password)
+  await page
+    .getByRole("textbox", { name: "Contraseña", exact: true })
+    .fill(password)
+  await page
+    .getByRole("textbox", { name: "Confirmar contraseña" })
+    .fill(password)
   await page.getByRole("button", { name: "Guardar" }).click()
 
   await expect(page.getByText("Usuario creado correctamente")).toBeVisible()
@@ -23,21 +31,18 @@ test("Superuser creates a new user", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: email })).toBeVisible()
 })
 
-test.describe("Admin page access control", () => {
-  test.use({ storageState: { cookies: [], origins: [] } })
+test("Non-superuser is redirected from admin page to home", async ({
+  page,
+}) => {
+  const user = await createRandomUser()
+  await logInUser(page, user.email, user.password)
 
-  test("Non-superuser cannot access admin page", async ({ page }) => {
-    const email = randomEmail()
-    const password = randomPassword()
+  await page.goto("/admin")
 
-    await createUser({ email, password })
-    await logInUser(page, email, password)
-
-    await page.goto("/admin")
-
-    await expect(page).not.toHaveURL(/\/admin/)
-    await expect(
-      page.getByRole("heading", { name: "Usuarios" }),
-    ).not.toBeVisible()
-  })
+  await expect(page).toHaveURL("/")
+  await expect(
+    page.getByRole("heading", {
+      name: "Consulta lo que quieras sobre tus correos",
+    }),
+  ).toBeVisible()
 })
