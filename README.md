@@ -67,7 +67,6 @@ This demo shows the main **Press O'clock** application behavior.
 - **Comprehensive testing** with Pytest (backend) and Playwright (E2E)
 - **Database migrations** using Alembic
 - **CI/CD automation** with GitHub Actions
-- **Dark mode support** with Tailwind CSS
 - **Pre-configured development tools** with linting, formatting, and type checking
 
 ---
