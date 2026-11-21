@@ -6,6 +6,8 @@ from app.triage.triage_policy import MailTriageDecision
 
 
 class FakeEmbeddingService:
+    """Sustituye a EmbeddingService: devuelve los chunks tal cual, con un vector de ceros."""
+
     async def generate_chunk_embeddings(
         self, chunks: list[ChunkBase]
     ) -> list[ChunkCreate]:
@@ -20,6 +22,12 @@ class FakeEmbeddingService:
 
 
 class FakeAttachmentStorage:
+    """Sustituye a AttachmentStorage (Supabase Storage) y registra cada llamada.
+
+    Los tests configuran los fallos con los parámetros o cambiando los atributos antes de la
+    petición, y comprueban después upload_calls, download_calls y removed_paths.
+    """
+
     def __init__(
         self,
         fail_uploads: int = 0,
@@ -29,6 +37,7 @@ class FakeAttachmentStorage:
         fail_downloads: int = 0,
         download_content: bytes = b"plain text",
     ) -> None:
+        # Las N primeras subidas fallan; con N igual al número de intentos, el adjunto se omite
         self.fail_uploads = fail_uploads
         # Paths que siempre fallan al borrarse (simulan un registro veneno)
         self.poison_paths = set(poison_paths or ())
@@ -36,8 +45,11 @@ class FakeAttachmentStorage:
         self.fail_batch = fail_batch
         # Hook opcional para simular efectos externos durante la subida (p. ej. borrar el stage)
         self.on_upload = on_upload
+        # Las N primeras descargas fallan, igual que fail_uploads
         self.fail_downloads = fail_downloads
+        # Contenido que se descarga de un path que no se subió en el mismo test
         self.download_content = download_content
+        # Solo aparece en la URL firmada; ningún test depende de su valor
         self.expires_in = 120
         self.upload_calls: list[tuple[str, bytes, str]] = []
         self.uploaded_content: dict[str, bytes] = {}
@@ -73,6 +85,8 @@ class FakeAttachmentStorage:
 
 
 class FakeTriageService:
+    """Sustituye a MailTriageService: devuelve siempre la misma decisión y cuenta las llamadas."""
+
     def __init__(self, decision: MailTriageDecision) -> None:
         self.decision = decision
         self.calls = 0
@@ -89,4 +103,5 @@ class FakeTriageService:
 
 
 async def no_sleep(_seconds: float) -> None:
+    """Sustituye a asyncio.sleep en el fixture no_retry_wait."""
     return None

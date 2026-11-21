@@ -1,18 +1,8 @@
-"""Infraestructura común de los tests del backend.
+"""Fixtures comunes de los tests del backend.
 
-Flujo de una ejecución:
-1. Antes de importar app se fija TEST_ENV_FILE, así Settings lee tests/test.env y nunca el
-   .env real. Las variables exportadas en la terminal siguen teniendo prioridad sobre él.
-2. test_database (una vez por ejecución): aborta si la base no es local y acabada en _test o
-   si no responde, aplica las migraciones, vacía las tablas y crea el superusuario.
-3. db (una por test): sesión propia del test. La app abre otra en cada petición con get_db,
-   por eso los tests hacen commit de sus datos y expire_all antes de leer lo que escribió.
-4. block_external_clients (en todos los tests): bloquea OpenAI, TypeSafe, Supabase Storage y
-   el envío de correo, y hace fallar el test si intentó usar alguno, aunque la app capturase
-   el error.
-5. client y las cabeceras de token se crean una vez por módulo.
-
-Los fakes compartidos están en tests/utils/fakes.py. Los tests siguen la estructura de app/.
+Cómo se ejecutan, cómo se aíslan del .env real y cómo escribir un test nuevo: apartado
+"Backend tests" de backend/README.md. Aquí cada fixture explica en su comentario por qué
+funciona así.
 """
 
 import asyncio

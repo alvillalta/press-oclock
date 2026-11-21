@@ -75,7 +75,7 @@ def test_recovery_password(
     assert "/reset-password?token=" in send_email.call_args.kwargs["html_content"]
 
 
-def test_recovery_password_user_not_exits(
+def test_recovery_password_user_not_exists(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
@@ -85,7 +85,7 @@ def test_recovery_password_user_not_exits(
             headers=normal_user_token_headers,
         )
 
-    # Should return 200 with generic message to prevent email enumeration attacks
+    # Mismo 200 y mismo mensaje que si existiera, para no revelar qué emails están registrados
     assert r.status_code == 200
     assert r.json() == {
         "message": "If that email is registered, we sent a password recovery link"
@@ -143,14 +143,13 @@ def test_reset_password_invalid_token(
 def test_login_with_bcrypt_password_upgrades_to_argon2(
     client: TestClient, db: Session
 ) -> None:
-    """Test that logging in with a bcrypt password hash upgrades it to argon2."""
     email = random_email()
     password = random_lower_string()
 
-    # Create a bcrypt hash directly (simulating legacy password)
+    # Hash bcrypt creado a mano: simula una contraseña guardada antes del paso a argon2
     bcrypt_hasher = BcryptHasher()
     bcrypt_hash = bcrypt_hasher.hash(password)
-    assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
+    assert bcrypt_hash.startswith("$2")  # Los hashes de bcrypt empiezan por $2
 
     user = User(email=email, hashed_password=bcrypt_hash, is_active=True)
     db.add(user)
@@ -167,25 +166,22 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
 
     db.refresh(user)
 
-    # Verify the hash was upgraded to argon2
     assert user.hashed_password.startswith("$argon2")
 
     verified, updated_hash = verify_password(password, user.hashed_password)
     assert verified
-    # Should not need another update since it's already argon2
+    # Al ser ya argon2, la siguiente verificación no pide volver a actualizarlo
     assert updated_hash is None
 
 
 def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) -> None:
-    """Test that logging in with an argon2 password hash does not update it."""
     email = random_email()
     password = random_lower_string()
 
-    # Create an argon2 hash (current default)
+    # get_password_hash genera argon2, el algoritmo actual
     argon2_hash = get_password_hash(password)
     assert argon2_hash.startswith("$argon2")
 
-    # Create user with argon2 hash
     user = User(email=email, hashed_password=argon2_hash, is_active=True)
     db.add(user)
     db.commit()

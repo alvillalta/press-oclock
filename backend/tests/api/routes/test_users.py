@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.core.security import verify_password
 from app.models import Chunk, ChunkCreate, Mail, Source, User, UserCreate
 from tests.utils.mail import create_random_mail
-from tests.utils.user import create_random_user
+from tests.utils.user import create_random_user, user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -151,7 +151,7 @@ def test_create_user_existing_username(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     email = random_email()
-    # username = email
+    # El email hace de nombre de usuario
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password)
     crud.create_user(session=db, user_create=user_in)
@@ -202,15 +202,20 @@ def test_retrieve_users(
         assert "email" in item
 
 
-def test_update_user_me(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
-) -> None:
+def test_update_user_me(client: TestClient, db: Session) -> None:
+    # Usuario propio: cambiar el email de EMAIL_TEST_USER afectaría a otros tests
+    password = random_lower_string()
+    user_in = UserCreate(email=random_email(), password=password)
+    user = crud.create_user(session=db, user_create=user_in)
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=password
+    )
     full_name = "Updated Name"
     email = random_email()
     data = {"full_name": full_name, "email": email}
     r = client.patch(
         f"{settings.API_STR}/users/me",
-        headers=normal_user_token_headers,
+        headers=headers,
         json=data,
     )
     assert r.status_code == 200
@@ -218,6 +223,7 @@ def test_update_user_me(
     assert updated_user["email"] == email
     assert updated_user["full_name"] == full_name
 
+    db.expire_all()
     user_query = select(User).where(User.email == email)
     user_db = db.exec(user_query).first()
     assert user_db
@@ -225,46 +231,31 @@ def test_update_user_me(
     assert user_db.full_name == full_name
 
 
-def test_update_password_me(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
+def test_update_password_me(client: TestClient, db: Session) -> None:
+    # Usuario propio: si el test falla a mitad, el superusuario compartido no se queda
+    # con una contraseña distinta y los demás tests pueden seguir iniciando sesión
+    password = random_lower_string()
+    user_in = UserCreate(email=random_email(), password=password)
+    user = crud.create_user(session=db, user_create=user_in)
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=password
+    )
     new_password = random_lower_string()
     data = {
-        "current_password": settings.FIRST_SUPERUSER_PASSWORD,
+        "current_password": password,
         "new_password": new_password,
     }
     r = client.patch(
         f"{settings.API_STR}/users/me/password",
-        headers=superuser_token_headers,
+        headers=headers,
         json=data,
     )
     assert r.status_code == 200
     updated_user = r.json()
     assert updated_user["message"] == "Password updated successfully"
 
-    user_query = select(User).where(User.email == settings.FIRST_SUPERUSER)
-    user_db = db.exec(user_query).first()
-    assert user_db
-    assert user_db.email == settings.FIRST_SUPERUSER
-    verified, _ = verify_password(new_password, user_db.hashed_password)
-    assert verified
-
-    # Revert to the old password to keep consistency in test
-    old_data = {
-        "current_password": new_password,
-        "new_password": settings.FIRST_SUPERUSER_PASSWORD,
-    }
-    r = client.patch(
-        f"{settings.API_STR}/users/me/password",
-        headers=superuser_token_headers,
-        json=old_data,
-    )
-    db.refresh(user_db)
-
-    assert r.status_code == 200
-    verified, _ = verify_password(
-        settings.FIRST_SUPERUSER_PASSWORD, user_db.hashed_password
-    )
+    db.refresh(user)
+    verified, _ = verify_password(new_password, user.hashed_password)
     assert verified
 
 

@@ -1,12 +1,13 @@
 import json
 import uuid
-from collections.abc import Mapping
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from fastapi import UploadFile
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlmodel import Session, col, delete, select
 
 from app import crud
@@ -80,14 +81,39 @@ def fake_embeddings(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _ingest_form(
-    mail: Mapping[str, object],
-    attachment_external_ids: list[str] | None = None,
-) -> dict[str, str]:
-    return {
-        "mail": json.dumps(mail),
-        "attachment_external_ids": json.dumps(attachment_external_ids or []),
+# Fecha fija: un correo enviado dos veces llega idéntico, como cuando Make reintenta
+INGEST_RECEIVED_AT = datetime(2026, 1, 15, 9, 30, tzinfo=UTC).isoformat()
+
+
+def _ingest(
+    client: TestClient,
+    external_id: str,
+    *,
+    body: str | None = None,
+    attachment_external_ids: Sequence[str] = (),
+    files: Sequence[tuple[str, bytes, str]] = (),
+) -> Response:
+    """Envía un correo al webhook de ingesta como lo hace Make.
+
+    files son tuplas (nombre, contenido, mime_type). Los ids y los ficheros van por separado
+    para poder probar peticiones en las que no coinciden.
+    """
+    mail = {
+        "external_id": external_id,
+        "sender": "sender@example.com",
+        "received_at": INGEST_RECEIVED_AT,
+        "subject": "Test mail",
+        "body": body,
     }
+    return client.post(
+        f"{settings.API_STR}/mails/ingest-mail",
+        headers={"X-API-Key": settings.MAKE_API_KEY},
+        data={
+            "mail": json.dumps(mail),
+            "attachment_external_ids": json.dumps(list(attachment_external_ids)),
+        },
+        files=[("files", file) for file in files] or None,
+    )
 
 
 def test_read_mails(
@@ -261,25 +287,12 @@ def test_ingest_persists_mail_before_indexing_body(
 
     monkeypatch.setattr(ChunkIndexingService, "index_source_text", index_after_persist)
 
-    mail_payload = {
-        "external_id": "msg-body-order-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Mail body indexing order",
-        "body": "Index this body after persisting the mail.",
-    }
+    body = "Index this body after persisting the mail."
 
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload),
-    )
+    response = _ingest(client, "msg-body-order-1", body=body)
 
     assert response.status_code == 200
-    assert observed == {
-        "mail_persisted": True,
-        "body": mail_payload["body"],
-    }
+    assert observed == {"mail_persisted": True, "body": body}
 
 
 @pytest.mark.usefixtures("fake_embeddings")
@@ -289,19 +302,9 @@ def test_ingest_mail_creates_source_and_chunks(
     webhook_user: User,
     triage: FakeTriageService,
 ) -> None:
-    mail_payload = {
-        "external_id": "msg-body-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Mail with a body",
-        "body": "The mail body is indexed.",
-    }
+    body = "The mail body is indexed."
 
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload),
-    )
+    response = _ingest(client, "msg-body-1", body=body)
 
     assert response.status_code == 200
     assert triage.calls == 1
@@ -310,14 +313,14 @@ def test_ingest_mail_creates_source_and_chunks(
     assert payload["result_summary"]["stored_count"] == 0
     mail = db.get(Mail, uuid.UUID(payload["mail_id"]))
     assert mail is not None
-    assert mail.body == mail_payload["body"]
+    assert mail.body == body
     source = db.get(Source, mail.source_id)
     assert source is not None
     assert source.origin == "mail"
     assert source.user_id == webhook_user.id
     chunks = db.exec(select(Chunk).where(Chunk.source_id == source.id)).all()
     assert len(chunks) == 1
-    assert chunks[0].content == mail_payload["body"]
+    assert chunks[0].content == body
 
 
 @pytest.mark.usefixtures("webhook_user")
@@ -338,19 +341,7 @@ def test_ingest_mail_without_body_does_not_create_chunks(
         "app.extraction.chunk_indexing.EmbeddingService",
         EmbeddingServiceMustNotRun,
     )
-    mail_payload = {
-        "external_id": "msg-nobody-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Mail without a body",
-        "body": body,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload),
-    )
+    response = _ingest(client, "msg-nobody-1", body=body)
 
     assert response.status_code == 200
     payload = response.json()
@@ -371,19 +362,15 @@ def test_pdf_is_extracted_and_indexed(
     webhook_user: User,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "msg-attach-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Mail with attachment",
-        "body": "The body is indexed.",
-    }
+    external_id = "msg-attach-1"
+    body = "The body is indexed."
 
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-1"]),
-        files=[("files", ("brief.pdf", build_pdf(), "application/pdf"))],
+    response = _ingest(
+        client,
+        external_id,
+        body=body,
+        attachment_external_ids=["gmail-attachment-1"],
+        files=[("brief.pdf", build_pdf(), "application/pdf")],
     )
 
     assert response.status_code == 200
@@ -398,11 +385,11 @@ def test_pdf_is_extracted_and_indexed(
 
     mail = db.get(Mail, mail_id)
     assert mail is not None
-    assert mail.external_id == mail_payload["external_id"]
-    assert mail.body == mail_payload["body"]
+    assert mail.external_id == external_id
+    assert mail.body == body
     body_chunks = db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all()
     assert len(body_chunks) == 1
-    assert body_chunks[0].content == mail_payload["body"]
+    assert body_chunks[0].content == body
     attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).one()
     assert attachment.filename == "brief.pdf"
     assert attachment.storage_path.startswith("mails/")
@@ -453,21 +440,13 @@ def test_ingest_extracts_and_indexes_txt_and_markdown(
     db: Session,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "msg-text-attach",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Text attachments",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-txt", "attachment-md"]),
+    response = _ingest(
+        client,
+        "msg-text-attach",
+        attachment_external_ids=["attachment-txt", "attachment-md"],
         files=[
-            ("files", ("notes.txt", b"\xef\xbb\xbfplain text", "text/plain")),
-            ("files", ("notes.md", b"# Heading", "text/markdown")),
+            ("notes.txt", b"\xef\xbb\xbfplain text", "text/plain"),
+            ("notes.md", b"# Heading", "text/markdown"),
         ],
     )
 
@@ -507,19 +486,11 @@ def test_empty_text_extraction_is_stored_without_embeddings(
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", EmbeddingServiceMustNotRun
     )
-    mail_payload = {
-        "external_id": "msg-empty-text",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Empty text attachment",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-empty"]),
-        files=[("files", ("empty.txt", b"  \n", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-empty-text",
+        attachment_external_ids=["attachment-empty"],
+        files=[("empty.txt", b"  \n", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -541,19 +512,11 @@ def test_attachment_download_retries_transient_failures(
     fake_storage: FakeAttachmentStorage,
 ) -> None:
     fake_storage.fail_downloads = 2
-    mail_payload = {
-        "external_id": "msg-dl-retry",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Download retry",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-download-retry"]),
-        files=[("files", ("retry.txt", b"retried content", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-dl-retry",
+        attachment_external_ids=["attachment-download-retry"],
+        files=[("retry.txt", b"retried content", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -572,19 +535,11 @@ def test_attachment_download_failure_after_retries_marks_extraction_failed(
     fake_storage: FakeAttachmentStorage,
 ) -> None:
     fake_storage.fail_downloads = 3
-    mail_payload = {
-        "external_id": "msg-dl-fail",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Download failure",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-download-fail"]),
-        files=[("files", ("failed.txt", b"never downloaded", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-dl-fail",
+        attachment_external_ids=["attachment-download-fail"],
+        files=[("failed.txt", b"never downloaded", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -602,21 +557,13 @@ def test_invalid_text_fails_without_retry_and_does_not_block_other_attachments(
     db: Session,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "msg-invalid-text",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Invalid text attachment",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-invalid", "attachment-valid"]),
+    response = _ingest(
+        client,
+        "msg-invalid-text",
+        attachment_external_ids=["attachment-invalid", "attachment-valid"],
         files=[
-            ("files", ("invalid.txt", b"\xff", "text/plain")),
-            ("files", ("valid.txt", b"valid content", "text/plain")),
+            ("invalid.txt", b"\xff", "text/plain"),
+            ("valid.txt", b"valid content", "text/plain"),
         ],
     )
 
@@ -667,19 +614,11 @@ def test_attachment_indexing_failure_preserves_extracted_text(
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", FailingEmbeddingService
     )
-    mail_payload = {
-        "external_id": "msg-index-fail",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Attachment indexing failure",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["attachment-index-fail"]),
-        files=[("files", ("kept.txt", b"keep this text", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-index-fail",
+        attachment_external_ids=["attachment-index-fail"],
+        files=[("kept.txt", b"keep this text", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -728,27 +667,21 @@ def test_repeated_ingest_does_not_duplicate_records(
 
     monkeypatch.setattr(mails_route, "_read_upload", counting_read_upload)
 
-    mail_payload = {
-        "external_id": "msg-repeat-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Repeated ingestion",
-        "body": "The body is indexed.",
-    }
-    request_kwargs: dict[str, Any] = {
-        "headers": {"X-API-Key": settings.MAKE_API_KEY},
-        "data": _ingest_form(mail_payload, ["gmail-attachment-repeated-1"]),
-        "files": [("files", ("brief.pdf", b"%PDF sample", "application/pdf"))],
-    }
+    external_id = "msg-repeat-1"
 
-    first_response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail", **request_kwargs
-    )
+    def ingest_repeated_mail() -> Response:
+        return _ingest(
+            client,
+            external_id,
+            body="The body is indexed.",
+            attachment_external_ids=["gmail-attachment-repeated-1"],
+            files=[("brief.pdf", b"%PDF sample", "application/pdf")],
+        )
+
+    first_response = ingest_repeated_mail()
     assert read_upload_calls["count"] == 1
 
-    second_response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail", **request_kwargs
-    )
+    second_response = ingest_repeated_mail()
     # El segundo request no debe leer los adjuntos: la ingesta ya está completada
     assert read_upload_calls["count"] == 1
 
@@ -759,14 +692,7 @@ def test_repeated_ingest_does_not_duplicate_records(
     assert len(fake_storage.upload_calls) == 1
     db.expire_all()
     mail_id = uuid.UUID(first_response.json()["mail_id"])
-    assert (
-        len(
-            db.exec(
-                select(Mail).where(Mail.external_id == mail_payload["external_id"])
-            ).all()
-        )
-        == 1
-    )
+    assert len(db.exec(select(Mail).where(Mail.external_id == external_id)).all()) == 1
     assert (
         len(db.exec(select(Attachment).where(Attachment.mail_id == mail_id)).all()) == 1
     )
@@ -775,19 +701,11 @@ def test_repeated_ingest_does_not_duplicate_records(
 
 @pytest.mark.usefixtures("webhook_user")
 def test_ingest_rejects_mismatched_attachment_ids(client: TestClient) -> None:
-    mail_payload = {
-        "external_id": "msg-mismatch-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Mismatched ids",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-1", "gmail-attachment-2"]),
-        files=[("files", ("brief.pdf", b"%PDF sample", "application/pdf"))],
+    response = _ingest(
+        client,
+        "msg-mismatch-1",
+        attachment_external_ids=["gmail-attachment-1", "gmail-attachment-2"],
+        files=[("brief.pdf", b"%PDF sample", "application/pdf")],
     )
 
     assert response.status_code == 422
@@ -807,19 +725,7 @@ def test_ingest_enforces_mail_external_id_limit(
     external_id: str,
     expected_status: int,
 ) -> None:
-    mail_payload = {
-        "external_id": external_id,
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "External id limit",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload),
-    )
+    response = _ingest(client, external_id)
 
     assert response.status_code == expected_status
 
@@ -829,19 +735,11 @@ def test_ingest_accepts_attachment_external_id_at_limit(
     client: TestClient,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "b" * 16,
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Attachment external id limit",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["c" * 1024]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        "b" * 16,
+        attachment_external_ids=["c" * 1024],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -854,19 +752,11 @@ def test_ingest_rejects_attachment_external_id_over_limit(
     client: TestClient,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "b" * 16,
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Attachment external id limit",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["c" * 1025]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        "b" * 16,
+        attachment_external_ids=["c" * 1025],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     assert response.status_code == 422
@@ -883,19 +773,11 @@ def test_unsupported_attachment_is_omitted_without_upload(
     webhook_user: User,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
-    mail_payload = {
-        "external_id": "msg-unsup-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Unsupported attachment",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-archive-1"]),
-        files=[("files", ("archive.zip", b"archive", "application/zip"))],
+    response = _ingest(
+        client,
+        "msg-unsup-1",
+        attachment_external_ids=["gmail-archive-1"],
+        files=[("archive.zip", b"archive", "application/zip")],
     )
 
     assert response.status_code == 200
@@ -928,19 +810,11 @@ async def test_storage_upload_retries_three_times_then_omits_attachment(
     fake_storage: FakeAttachmentStorage,
 ) -> None:
     fake_storage.fail_uploads = 3
-    mail_payload = {
-        "external_id": "msg-storage-fail",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Storage retry",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-fails"]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-storage-fail",
+        attachment_external_ids=["gmail-attachment-fails"],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     assert response.status_code == 200
@@ -983,19 +857,11 @@ def test_stage_disappearing_after_successful_upload_is_a_500_and_cleans_storage(
 
     # La subida termina bien, pero el hook borra el stage durante la subida
     fake_storage.on_upload = delete_stage_after_upload
-    mail_payload = {
-        "external_id": "msg-vanishes-1",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Stage vanishes",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-stage-gone"]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-vanishes-1",
+        attachment_external_ids=["gmail-attachment-stage-gone"],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     # Inconsistencia interna: 500 y sin reintentar el error como si fuera un fallo de Storage
@@ -1018,19 +884,11 @@ def test_stage_disappearing_after_exhausted_uploads_is_a_500_and_cleans_storage(
 
     fake_storage.fail_uploads = 3
     fake_storage.on_upload = delete_stage_after_upload
-    mail_payload = {
-        "external_id": "msg-vanish-exh",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Stage vanishes on exhaustion",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-stage-gone-on-fail"]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        "msg-vanish-exh",
+        attachment_external_ids=["gmail-attachment-stage-gone-on-fail"],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     assert response.status_code == 500
@@ -1055,27 +913,24 @@ def test_embedding_failure_persists_mail_without_chunks(
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", FailingEmbeddingService
     )
-    mail_payload = {
-        "external_id": "msg-embed-fail",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Embedding failure",
-        "body": "This body cannot be embedded yet.",
-    }
-    request_kwargs: dict[str, Any] = {
-        "headers": {"X-API-Key": settings.MAKE_API_KEY},
-        "data": _ingest_form(mail_payload, ["gmail-attachment-embedding"]),
-        "files": [("files", ("notes.txt", b"notes", "text/plain"))],
-    }
+    external_id = "msg-embed-fail"
+    body = "This body cannot be embedded yet."
 
-    response = client.post(f"{settings.API_STR}/mails/ingest-mail", **request_kwargs)
+    def ingest_mail() -> Response:
+        return _ingest(
+            client,
+            external_id,
+            body=body,
+            attachment_external_ids=["gmail-attachment-embedding"],
+            files=[("notes.txt", b"notes", "text/plain")],
+        )
+
+    response = ingest_mail()
 
     # El fallo de indexación no impide que la ingesta termine correctamente
     assert response.status_code == 200
     db.expire_all()
-    stage = db.exec(
-        select(MailStage).where(MailStage.external_id == mail_payload["external_id"])
-    ).one()
+    stage = db.exec(select(MailStage).where(MailStage.external_id == external_id)).one()
     assert stage.status == "completed"
     assert stage.mail_id is not None
     assert (
@@ -1084,10 +939,8 @@ def test_embedding_failure_persists_mail_without_chunks(
         ).all()
         == []
     )
-    mail = db.exec(
-        select(Mail).where(Mail.external_id == mail_payload["external_id"])
-    ).one()
-    assert mail.body == mail_payload["body"]
+    mail = db.exec(select(Mail).where(Mail.external_id == external_id)).one()
+    assert mail.body == body
     assert db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all() == []
     attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail.id)).one()
     assert attachment.extraction == "notes"
@@ -1099,9 +952,7 @@ def test_embedding_failure_persists_mail_without_chunks(
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", FakeEmbeddingService
     )
-    retry_response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail", **request_kwargs
-    )
+    retry_response = ingest_mail()
 
     assert retry_response.status_code == 200
     retry_payload = retry_response.json()
@@ -1135,32 +986,23 @@ def test_embedding_dimension_mismatch_persists_mail_without_chunks(
     monkeypatch.setattr(
         "app.extraction.chunk_indexing.EmbeddingService", MismatchedEmbeddingService
     )
-    mail_payload = {
-        "external_id": "msg-embed-mism",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Embedding mismatch",
-        "body": "This body cannot be embedded yet.",
-    }
+    external_id = "msg-embed-mism"
 
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-attachment-embedding-mismatch"]),
-        files=[("files", ("notes.txt", b"notes", "text/plain"))],
+    response = _ingest(
+        client,
+        external_id,
+        body="This body cannot be embedded yet.",
+        attachment_external_ids=["gmail-attachment-embedding-mismatch"],
+        files=[("notes.txt", b"notes", "text/plain")],
     )
 
     # El fallo de indexación no impide que la ingesta termine correctamente
     assert response.status_code == 200
     db.expire_all()
-    stage = db.exec(
-        select(MailStage).where(MailStage.external_id == mail_payload["external_id"])
-    ).one()
+    stage = db.exec(select(MailStage).where(MailStage.external_id == external_id)).one()
     assert stage.status == "completed"
     assert stage.mail_id is not None
-    mail = db.exec(
-        select(Mail).where(Mail.external_id == mail_payload["external_id"])
-    ).one()
+    mail = db.exec(select(Mail).where(Mail.external_id == external_id)).one()
     assert db.exec(select(Chunk).where(Chunk.source_id == mail.source_id)).all() == []
     attachment = db.exec(select(Attachment).where(Attachment.mail_id == mail.id)).one()
     assert attachment.extraction == "notes"
@@ -1178,21 +1020,13 @@ def test_ingest_enforces_combined_attachment_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "MAIL_ATTACHMENT_MAX_BYTES", 5)
-    mail_payload = {
-        "external_id": "msg-total-limit",
-        "sender": "sender@example.com",
-        "received_at": datetime.now(UTC).isoformat(),
-        "subject": "Combined size limit",
-        "body": None,
-    }
-
-    response = client.post(
-        f"{settings.API_STR}/mails/ingest-mail",
-        headers={"X-API-Key": settings.MAKE_API_KEY},
-        data=_ingest_form(mail_payload, ["gmail-small-file", "gmail-over-limit-file"]),
+    response = _ingest(
+        client,
+        "msg-total-limit",
+        attachment_external_ids=["gmail-small-file", "gmail-over-limit-file"],
         files=[
-            ("files", ("one.txt", b"1234", "text/plain")),
-            ("files", ("two.txt", b"67", "text/plain")),
+            ("one.txt", b"1234", "text/plain"),
+            ("two.txt", b"67", "text/plain"),
         ],
     )
 
