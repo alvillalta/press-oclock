@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
 
-import { type QuestionPublic, QuestionsService } from "@/client"
+import { QuestionsService } from "@/client"
 import { DeleteQuestion } from "@/components/Sidebar/DeleteQuestion"
 import {
   SidebarGroup,
@@ -41,44 +41,34 @@ export function RecentQuestions() {
     }
   }
 
-  const sortedQuestions = [...questions].sort((a, b) => {
-    const createdAtA = a.created_at ? new Date(a.created_at).getTime() : 0
-    const createdAtB = b.created_at ? new Date(b.created_at).getTime() : 0
-
-    return createdAtB - createdAtA
-  })
-
-  if (sortedQuestions.length === 0) {
+  if (questions.length === 0) {
     return null
   }
 
+  // El backend ya las devuelve de la más reciente a la más antigua
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Recientes</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {sortedQuestions.map((question: QuestionPublic, index) => {
-            const itemKey = question.id ?? `${question.question}-${index}`
-
-            return (
-              <SidebarMenuItem key={itemKey}>
-                <SidebarMenuButton
-                  tooltip={question.question}
-                  className="cursor-pointer"
-                  asChild
+          {questions.map((question) => (
+            <SidebarMenuItem key={question.id}>
+              <SidebarMenuButton
+                tooltip={question.question}
+                className="cursor-pointer"
+                asChild
+              >
+                <RouterLink
+                  to="/"
+                  search={{ questionId: question.id }}
+                  onClick={handleQuestionClick}
                 >
-                  <RouterLink
-                    to="/"
-                    search={{ questionId: question.id ?? "" }}
-                    onClick={handleQuestionClick}
-                  >
-                    <span>{truncateQuestion(question.question)}</span>
-                  </RouterLink>
-                </SidebarMenuButton>
-                {question.id && <DeleteQuestion id={question.id} />}
-              </SidebarMenuItem>
-            )
-          })}
+                  <span>{truncateQuestion(question.question)}</span>
+                </RouterLink>
+              </SidebarMenuButton>
+              <DeleteQuestion id={question.id} />
+            </SidebarMenuItem>
+          ))}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

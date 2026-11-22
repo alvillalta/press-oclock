@@ -43,9 +43,8 @@ class PrivateMailCreate(BaseModel):
     attachments: list[PrivateAttachmentCreate] = []
 
 
-class PrivateQuestionCreate(BaseModel):
+class PrivateQuestionCreate(QuestionBase):
     user_id: uuid.UUID
-    question: QuestionBase
     answer: str
     citations: list[SourceCitation] = []
 

@@ -164,7 +164,7 @@ def test_read_mail_not_found(
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Mail not found"
+    assert response.json()["detail"] == "Correo no encontrado"
 
 
 def test_read_mail_not_enough_permissions(
@@ -178,7 +178,7 @@ def test_read_mail_not_enough_permissions(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Not enough permissions"
+    assert response.json()["detail"] == "No tienes permisos suficientes"
 
 
 def test_delete_mail_deletes_its_source_and_chunks(
@@ -206,7 +206,7 @@ def test_delete_mail_deletes_its_source_and_chunks(
     )
 
     assert response.status_code == 200
-    assert response.json()["message"] == "Mail deleted successfully"
+    assert response.json()["message"] == "Correo eliminado correctamente"
     db.expire_all()
     assert db.get(Mail, mail_id) is None
     assert db.get(Source, source_id) is None

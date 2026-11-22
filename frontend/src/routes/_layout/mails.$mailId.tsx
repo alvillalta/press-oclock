@@ -1,10 +1,12 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Download, Eye, Paperclip } from "lucide-react"
 import { useState } from "react"
 
 import { type AttachmentPublic, MailsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/mails/$mailId")({
   component: MailDetailPage,
@@ -77,6 +79,7 @@ function AttachmentCard({
   attachment: AttachmentPublic
 }) {
   const [showText, setShowText] = useState(false)
+  const { showErrorToast } = useCustomToast()
   const extension = attachment.filename.split(".").pop()?.toLowerCase()
   const isPdf = extension === "pdf"
   const isText = extension === "txt"
@@ -90,23 +93,33 @@ function AttachmentCard({
     enabled: isText && showText,
   })
 
-  const openStoredFile = async (download: boolean) => {
-    const newWindow = window.open("about:blank", "_blank")
-    try {
-      const signedUrl = await MailsService.readAttachmentSignedUrl({
+  // Mutación y no una llamada suelta para que un 401 pase por el manejador global de main.tsx
+  const signedUrlMutation = useMutation({
+    mutationFn: (download: boolean) =>
+      MailsService.readAttachmentSignedUrl({
         mailId,
         attachmentId: attachment.id,
         download,
-      })
-      if (newWindow) {
-        newWindow.opener = null
-        newWindow.location.href = signedUrl.url
-      } else {
-        window.location.assign(signedUrl.url)
-      }
-    } catch {
-      newWindow?.close()
-    }
+      }),
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const openStoredFile = (download: boolean) => {
+    // La pestaña se abre ya, dentro del clic: si se abriera tras la petición, el navegador la bloquearía
+    const newWindow = window.open("about:blank", "_blank")
+    signedUrlMutation.mutate(download, {
+      onSuccess: (signedUrl) => {
+        if (newWindow) {
+          newWindow.opener = null
+          newWindow.location.href = signedUrl.url
+        } else {
+          window.location.assign(signedUrl.url)
+        }
+      },
+      onError: () => {
+        newWindow?.close()
+      },
+    })
   }
 
   const handleAction = () => {

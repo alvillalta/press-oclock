@@ -27,7 +27,7 @@ test("Log in with invalid password", async ({ page }) => {
   await page.getByRole("button", { name: "Iniciar sesión" }).click()
 
   // Mensaje del backend: sus errores no se traducen
-  await expect(page.getByText("Incorrect email or password")).toBeVisible()
+  await expect(page.getByText("Email o contraseña incorrectos")).toBeVisible()
 })
 
 test("Logged-out user cannot access protected routes", async ({ page }) => {
@@ -40,7 +40,8 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
 })
 
 test("Redirects to /login when token is wrong", async ({ page }) => {
-  await page.goto("/settings")
+  // localStorage solo se puede escribir desde una página del origen de la app
+  await page.goto("/login")
   await page.evaluate(() => {
     localStorage.setItem("access_token", "invalid_token")
   })

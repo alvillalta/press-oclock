@@ -330,7 +330,7 @@ export class QuestionsService {
      * Create Question
      * Answer a question using the RAG system.
      * @param data The data for the request.
-     * @param data.questionIn
+     * @param data.requestBody
      * @returns QuestionPublic Successful Response
      * @throws ApiError
      */
@@ -338,9 +338,8 @@ export class QuestionsService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/questions/',
-            query: {
-                question_in: data.questionIn
-            },
+            body: data.requestBody,
+            mediaType: 'application/json',
             errors: {
                 422: 'Validation Error'
             }

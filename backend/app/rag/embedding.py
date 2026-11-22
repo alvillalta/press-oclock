@@ -1,7 +1,7 @@
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.integrations.openai_client import get_embeddings_model
-from app.models import ChunkBase, ChunkCreate, QuestionBase, QuestionEmbedding
+from app.models import ChunkBase, ChunkCreate, QuestionEmbedding
 
 logger = get_logger(__name__)
 
@@ -78,9 +78,7 @@ class EmbeddingService:
 
         return results
 
-    async def generate_question_embedding(
-        self, question: QuestionBase
-    ) -> QuestionEmbedding:
+    async def generate_question_embedding(self, question: str) -> QuestionEmbedding:
         """
         Crea un embedding para una pregunta.
         """

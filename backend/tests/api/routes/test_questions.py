@@ -43,7 +43,7 @@ def test_delete_own_question_removes_it_from_storage_and_reads(
     )
 
     assert response.status_code == 200
-    assert response.json() == {"message": "Question deleted successfully"}
+    assert response.json() == {"message": "Pregunta eliminada correctamente"}
     db.expire_all()
     assert db.get(Question, question_id) is None
 
@@ -111,7 +111,7 @@ def test_delete_question_not_found(
     )
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Question not found"}
+    assert response.json() == {"detail": "Pregunta no encontrada"}
 
 
 def test_delete_another_users_question_is_forbidden(
@@ -128,7 +128,7 @@ def test_delete_another_users_question_is_forbidden(
     )
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "Not enough permissions"}
+    assert response.json() == {"detail": "No tienes permisos suficientes"}
     db.expire_all()
     assert db.get(Question, question.id) is not None
 
@@ -148,7 +148,7 @@ def test_superuser_can_delete_question(
     )
 
     assert response.status_code == 200
-    assert response.json() == {"message": "Question deleted successfully"}
+    assert response.json() == {"message": "Pregunta eliminada correctamente"}
     db.expire_all()
     assert db.get(Question, question_id) is None
 
@@ -158,11 +158,14 @@ def test_create_question_embedding_mismatch_returns_502(
     normal_user_token_headers: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    received_questions: list[str] = []
+
     class FailingRagService:
         def __init__(self, session: object) -> None:
             self.session = session
 
         async def rag_answer(self, *, question_in: str, user_id: uuid.UUID) -> None:
+            received_questions.append(question_in)
             raise EmbeddingResponseError(
                 "Expected an embedding with 1536 dimensions, got 3."
             )
@@ -172,8 +175,24 @@ def test_create_question_embedding_mismatch_returns_502(
     response = client.post(
         f"{settings.API_STR}/questions/",
         headers=normal_user_token_headers,
-        params={"question_in": "What is in my inbox?"},
+        json={"question": "  What is in my inbox?  "},
     )
 
     # Respuesta de embeddings incompatible: 502 (no 500)
     assert response.status_code == 502
+    # El texto llega desde el cuerpo y ya sin los espacios de los extremos
+    assert received_questions == ["What is in my inbox?"]
+
+
+def test_create_question_rejects_question_in_query(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    # La pregunta no debe viajar en la URL, que queda en los logs de acceso
+    response = client.post(
+        f"{settings.API_STR}/questions/",
+        headers=normal_user_token_headers,
+        params={"question": "What is in my inbox?"},
+    )
+
+    assert response.status_code == 422

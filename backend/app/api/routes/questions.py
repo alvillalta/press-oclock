@@ -52,9 +52,9 @@ def read_question(
     """
     question = session.get(Question, id)
     if not question:
-        raise HTTPException(status_code=404, detail="Question not found")
+        raise HTTPException(status_code=404, detail="Pregunta no encontrada")
     if (question.user_id != current_user.id) and (not current_user.is_superuser):
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     return QuestionPublic.model_validate(question)
 
 
@@ -69,7 +69,7 @@ async def create_question(
     rag_service = RagService(session=session)
     try:
         question = await rag_service.rag_answer(
-            question_in=question_in, user_id=current_user.id
+            question_in=question_in.question, user_id=current_user.id
         )
     except EmbeddingResponseError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
@@ -90,9 +90,9 @@ def delete_question(
     """
     question = session.get(Question, id)
     if not question:
-        raise HTTPException(status_code=404, detail="Question not found")
+        raise HTTPException(status_code=404, detail="Pregunta no encontrada")
     if (question.user_id != current_user.id) and (not current_user.is_superuser):
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     crud.delete_question(session=session, question=question)
     session.commit()
-    return Message(message="Question deleted successfully")
+    return Message(message="Pregunta eliminada correctamente")

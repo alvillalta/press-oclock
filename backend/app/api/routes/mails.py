@@ -219,9 +219,9 @@ def read_mail(
     """
     mail = session.get(Mail, id)
     if not mail:
-        raise HTTPException(status_code=404, detail="Mail not found")
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
     if (mail.user_id != current_user.id) and (not current_user.is_superuser):
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
 
     attachments = _read_attachment_metadata(session, mail.id)
     return MailResponse.model_validate(
@@ -248,16 +248,16 @@ async def read_attachment_signed_url(
 ) -> AttachmentSignedUrl:
     mail = session.get(Mail, mail_id)
     if mail is None:
-        raise HTTPException(status_code=404, detail="Mail not found")
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
     if mail.user_id != current_user.id and not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     attachment = session.exec(
         select(Attachment).where(
             Attachment.id == attachment_id, Attachment.mail_id == mail_id
         )
     ).first()
     if attachment is None:
-        raise HTTPException(status_code=404, detail="Attachment not found")
+        raise HTTPException(status_code=404, detail="Adjunto no encontrado")
 
     storage = AttachmentStorage()
     try:
@@ -272,7 +272,8 @@ async def read_attachment_signed_url(
     except Exception:
         logger.exception("Could not create an attachment signed URL")
         raise HTTPException(
-            status_code=502, detail="Could not access attachment storage"
+            status_code=502,
+            detail="No se ha podido acceder al almacenamiento de adjuntos",
         )
     return AttachmentSignedUrl(url=url, expires_in=storage.expires_in)
 
@@ -290,19 +291,19 @@ async def read_text_attachment(
 ) -> PlainTextResponse:
     mail = session.get(Mail, mail_id)
     if mail is None:
-        raise HTTPException(status_code=404, detail="Mail not found")
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
     if mail.user_id != current_user.id and not current_user.is_superuser:
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     attachment = session.exec(
         select(Attachment).where(
             Attachment.id == attachment_id, Attachment.mail_id == mail_id
         )
     ).first()
     if attachment is None:
-        raise HTTPException(status_code=404, detail="Attachment not found")
+        raise HTTPException(status_code=404, detail="Adjunto no encontrado")
     if not attachment.filename.lower().endswith(".txt"):
         raise HTTPException(
-            status_code=415, detail="Only TXT attachments can be previewed"
+            status_code=415, detail="Solo se pueden previsualizar los adjuntos TXT"
         )
 
     try:
@@ -313,13 +314,16 @@ async def read_text_attachment(
             "utf-8-sig"
         )  # Convierte los bytes en str usando el códec "utf-8-sig"
     except UnicodeDecodeError:
-        raise HTTPException(status_code=422, detail="TXT attachment is not valid UTF-8")
+        raise HTTPException(
+            status_code=422, detail="El adjunto TXT no está codificado en UTF-8"
+        )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception:
         logger.exception("Could not read a TXT attachment from Storage")
         raise HTTPException(
-            status_code=502, detail="Could not access attachment storage"
+            status_code=502,
+            detail="No se ha podido acceder al almacenamiento de adjuntos",
         )
     return PlainTextResponse(text_content, media_type="text/plain; charset=utf-8")
 
@@ -333,10 +337,10 @@ async def delete_mail(
     """
     mail = session.get(Mail, id)
     if not mail:
-        raise HTTPException(status_code=404, detail="Mail not found")
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
     if (mail.user_id != current_user.id) and (not current_user.is_superuser):
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     crud.delete_mail(session=session, mail_in=mail)
     session.commit()
     await StorageCleanupService(session=session).process_pending()
-    return Message(message="Mail deleted successfully")
+    return Message(message="Correo eliminado correctamente")

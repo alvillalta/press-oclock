@@ -26,6 +26,6 @@ test("Sign up with existing email", async ({ page }) => {
 
   // Mensaje del backend: sus errores no se traducen
   await expect(
-    page.getByText("The user with this email already exists in the system"),
+    page.getByText("Ya existe un usuario con este email"),
   ).toBeVisible()
 })

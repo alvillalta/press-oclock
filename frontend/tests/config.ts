@@ -28,7 +28,9 @@ export const firstSuperuserPassword = getEnvVar("FIRST_SUPERUSER_PASSWORD")
 // 127.0.0.1 y no localhost: en Windows localhost prueba antes ::1
 export const backendPort = 8001
 export const frontendPort = 5174
-export const mailcatcherSmtpPort = 1026
 export const backendUrl = `http://127.0.0.1:${backendPort}`
 export const frontendUrl = `http://127.0.0.1:${frontendPort}`
+
+// Deben coincidir con los puertos publicados por el servicio mailcatcher de compose.test.yml
+export const mailcatcherSmtpPort = 1026
 export const mailcatcherUrl = "http://127.0.0.1:1081"

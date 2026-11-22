@@ -83,12 +83,14 @@ bash scripts/test-e2e.sh --ui
 bash scripts/test-e2e.sh tests/login.spec.ts
 ```
 
+The HTML report is not opened automatically. After a run, open it from `frontend/` with `bunx playwright show-report`. It includes the trace of every failed test.
+
 `bun run test` calls the same script and also passes its arguments to Playwright (for example `bun run test --ui`). Do not run `bunx playwright test` directly: it does not start the test database.
 
 **How they are isolated from the real `.env`:**
 
 * `scripts/test-e2e.sh` starts the disposable database (`db-test`) and a MailCatcher from `compose.test.yml` (profile `e2e`), and removes them when the tests finish.
-* `playwright.config.ts` starts its own backend on port `8001` and its own Vite on port `5174`, so it never reuses the development servers. The backend reads `backend/tests/test.env` through `TEST_ENV_FILE`.
+* `playwright.config.ts` starts its own backend on port `8001` and its own Vite on port `5174`. It never reuses a server it did not start: if one of those ports is already in use, the run stops with an error. The backend reads `backend/tests/test.env` through `TEST_ENV_FILE`.
 * Before running the migrations, `backend/scripts/prestart-e2e.sh` aborts if the database is not a local one ending in `_test`, with the same guard as the backend tests.
 * `frontend/tests/config.ts` reads the superuser credentials from `backend/tests/test.env`.
 

@@ -39,7 +39,7 @@ function Dashboard() {
 
   const mutation = useMutation({
     mutationFn: (question: string) =>
-      QuestionsService.createQuestion({ questionIn: question }),
+      QuestionsService.createQuestion({ requestBody: { question } }),
     onSuccess: (createdQuestion) => {
       queryClient.setQueryData<QuestionPublic[]>(
         ["questions"],

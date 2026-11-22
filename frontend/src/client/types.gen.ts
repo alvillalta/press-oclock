@@ -111,8 +111,8 @@ export type PrivateMailCreate = {
 };
 
 export type PrivateQuestionCreate = {
-    user_id: string;
     question: string;
+    user_id: string;
     answer: string;
     citations?: Array<SourceCitation>;
 };
@@ -121,6 +121,10 @@ export type PrivateUserCreate = {
     email: string;
     password: string;
     full_name: string;
+};
+
+export type QuestionBase = {
+    question: string;
 };
 
 export type QuestionPublic = {
@@ -303,7 +307,7 @@ export type QuestionsReadQuestionsData = {
 export type QuestionsReadQuestionsResponse = (Array<QuestionPublic>);
 
 export type QuestionsCreateQuestionData = {
-    questionIn: string;
+    requestBody: QuestionBase;
 };
 
 export type QuestionsCreateQuestionResponse = (QuestionPublic);

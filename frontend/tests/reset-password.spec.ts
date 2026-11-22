@@ -47,5 +47,5 @@ test("Expired or invalid reset link", async ({ page }) => {
   await page.getByRole("button", { name: "Restablecer contraseña" }).click()
 
   // Mensaje del backend: sus errores no se traducen
-  await expect(page.getByText("Invalid token")).toBeVisible()
+  await expect(page.getByText("Token no válido")).toBeVisible()
 })

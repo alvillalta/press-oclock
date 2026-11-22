@@ -393,22 +393,18 @@ class AugmentedChunksGroup(TypedDict):
 
 
 # Propiedades a recibir vía API
-QuestionBase = Annotated[
-    str, StringConstraints(min_length=1, max_length=800, strip_whitespace=True)
-]
+class QuestionBase(SQLModel):
+    # Field no admite strip_whitespace, así que el recorte va en las restricciones de Annotated, que simplemente envuelve la declaración de un tipo
+    question: Annotated[str, StringConstraints(strip_whitespace=True)] = Field(
+        min_length=1,
+        max_length=800
+    )
 
 
-QuestionEmbedding = Annotated[
-    list[float],
-    Field(
-        min_length=settings.EMBEDDING_DIMENSIONS,
-        max_length=settings.EMBEDDING_DIMENSIONS,
-    ),
-]
+QuestionEmbedding = list[float]
 
 
-class QuestionCreate(SQLModel):
-    question: QuestionBase
+class QuestionCreate(QuestionBase):
     answer: str
     citations: list[dict[str, Any]] = Field(
         default_factory=list, sa_type=JSON
@@ -429,8 +425,7 @@ class Question(QuestionCreate, table=True):
 
 # Propiedades a devolver vía API
 # No hereda de QuestionCreate para publicar las citas con su forma (SourceCitation) y que el cliente generado la conozca
-class QuestionPublic(SQLModel):
-    question: QuestionBase
+class QuestionPublic(QuestionBase):
     answer: str
     citations: list[SourceCitation] = Field(default_factory=list)
     id: uuid.UUID

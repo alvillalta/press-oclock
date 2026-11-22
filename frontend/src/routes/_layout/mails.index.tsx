@@ -26,10 +26,6 @@ function MailsTableContent() {
   const navigate = useNavigate()
 
   const handleRowClick = (mail: MailPublic) => {
-    if (!mail.id) {
-      return
-    }
-
     navigate({ to: "/mails/$mailId", params: { mailId: mail.id } })
   }
 

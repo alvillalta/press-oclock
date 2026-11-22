@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import type { QuestionPublic } from "../src/client"
+import type { QuestionBase, QuestionPublic } from "../src/client"
 import { backendUrl } from "./config.ts"
 import {
   createMail,
@@ -31,22 +31,16 @@ test("Ask a question and open the cited mail", async ({ page }) => {
       },
     ],
   }
-  // Simula la respuesta del RAG para no llamar a OpenAI: solo se intercepta la creación de la pregunta.
-  // Se compara origen y ruta porque la pregunta viaja en la query (?question_in=...)
-  const questionsUrl = new URL("/api/questions/", backendUrl)
-  let sentQuestion: string | null = null
+  // Simula la respuesta del RAG para no llamar a OpenAI: solo se intercepta la creación de la pregunta
+  let sentBody: unknown = null
   await page.route(
-    (url) =>
-      url.origin === questionsUrl.origin &&
-      url.pathname === questionsUrl.pathname,
+    new URL("/api/questions/", backendUrl).href,
     async (route) => {
       if (route.request().method() !== "POST") {
         await route.fallback()
         return
       }
-      sentQuestion = new URL(route.request().url()).searchParams.get(
-        "question_in",
-      )
+      sentBody = route.request().postDataJSON()
       await route.fulfill({ json: answer })
     },
   )
@@ -61,7 +55,8 @@ test("Ask a question and open the cited mail", async ({ page }) => {
     name: /Tu pedido llegará el lunes/,
   })
   await expect(citation).toBeVisible()
-  expect(sentQuestion).toBe(question)
+  // La pregunta viaja en el cuerpo y no en la URL, que queda en los logs de acceso
+  expect(sentBody).toEqual({ question } satisfies QuestionBase)
   await citation.click()
 
   await expect(page).toHaveURL(`/mails/${mail.id}`)

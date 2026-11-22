@@ -4,7 +4,6 @@ import { mailcatcherUrl } from "../config.ts"
 type Email = {
   id: number
   recipients: string[]
-  subject: string
 }
 
 async function fetchLastEmailTo(
@@ -12,6 +11,10 @@ async function fetchLastEmailTo(
   recipient: string,
 ): Promise<Email | undefined> {
   const response = await request.get(`${mailcatcherUrl}/messages`)
+  // Sin esto, un fallo de MailCatcher acabaría en el timeout con "No email received", que oculta la causa
+  if (!response.ok()) {
+    throw new Error(`MailCatcher responded with status ${response.status()}`)
+  }
   const emails: Email[] = await response.json()
   // MailCatcher guarda cada destinatario entre < >
   return emails

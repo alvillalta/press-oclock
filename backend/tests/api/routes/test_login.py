@@ -68,7 +68,7 @@ def test_recovery_password(
 
     assert r.status_code == 200
     assert r.json() == {
-        "message": "If that email is registered, we sent a password recovery link"
+        "message": "Si ese email está registrado, hemos enviado un enlace para recuperar la contraseña"
     }
     send_email.assert_called_once()
     assert send_email.call_args.kwargs["email_to"] == email
@@ -88,7 +88,7 @@ def test_recovery_password_user_not_exists(
     # Mismo 200 y mismo mensaje que si existiera, para no revelar qué emails están registrados
     assert r.status_code == 200
     assert r.json() == {
-        "message": "If that email is registered, we sent a password recovery link"
+        "message": "Si ese email está registrado, hemos enviado un enlace para recuperar la contraseña"
     }
     send_email.assert_not_called()
 
@@ -117,7 +117,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     )
 
     assert r.status_code == 200
-    assert r.json() == {"message": "Password updated successfully"}
+    assert r.json() == {"message": "Contraseña actualizada correctamente"}
 
     db.refresh(user)
     verified, _ = verify_password(new_password, user.hashed_password)
@@ -137,7 +137,7 @@ def test_reset_password_invalid_token(
 
     assert "detail" in response
     assert r.status_code == 400
-    assert response["detail"] == "Invalid token"
+    assert response["detail"] == "Token no válido"
 
 
 def test_login_with_bcrypt_password_upgrades_to_argon2(

@@ -9,7 +9,6 @@ from sqlmodel import Session
 
 from app.core.logging import get_logger
 from app.integrations.openai_client import get_agent_model
-from app.models import QuestionBase
 from app.rag.citations import get_citations
 from app.rag.embedding import EmbeddingResponseError
 from app.rag.rag_tools import (
@@ -101,7 +100,7 @@ class RagAgentService:
 
     async def agent_answer(
         self,
-        question: QuestionBase,
+        question: str,
         *,  # Esta firma deja más clara la separación del dato principal de las dependencias de ejecución
         session: Session,
         user_id: UUID,

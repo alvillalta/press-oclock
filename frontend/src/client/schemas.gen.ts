@@ -426,16 +426,16 @@ export const PrivateMailCreateSchema = {
 
 export const PrivateQuestionCreateSchema = {
     properties: {
-        user_id: {
-            type: 'string',
-            format: 'uuid',
-            title: 'User Id'
-        },
         question: {
             type: 'string',
             maxLength: 800,
             minLength: 1,
             title: 'Question'
+        },
+        user_id: {
+            type: 'string',
+            format: 'uuid',
+            title: 'User Id'
         },
         answer: {
             type: 'string',
@@ -451,7 +451,7 @@ export const PrivateQuestionCreateSchema = {
         }
     },
     type: 'object',
-    required: ['user_id', 'question', 'answer'],
+    required: ['question', 'user_id', 'answer'],
     title: 'PrivateQuestionCreate'
 } as const;
 
@@ -473,6 +473,20 @@ export const PrivateUserCreateSchema = {
     type: 'object',
     required: ['email', 'password', 'full_name'],
     title: 'PrivateUserCreate'
+} as const;
+
+export const QuestionBaseSchema = {
+    properties: {
+        question: {
+            type: 'string',
+            maxLength: 800,
+            minLength: 1,
+            title: 'Question'
+        }
+    },
+    type: 'object',
+    required: ['question'],
+    title: 'QuestionBase'
 } as const;
 
 export const QuestionPublicSchema = {
