@@ -66,22 +66,23 @@ async def _extract_with_markitdown(mime_type: str, content: bytes) -> str:
 
 IMAGE_DESCRIPTION_MAX_CHARS = 800
 system_prompt = f"""
-        Describe la imagen de forma objetiva, concisa y precisa incluyedo cuando sean visibles y relevantes:
+        Describe the image objectively, concisely and accurately, including, when visible and relevant:
 
-        - Contenido principal: escena, actividad y elementos protagonistas.
-        - Personas y objetos: número aproximado de personas, acciones observables, vestimenta relevante, objetos destacados y entorno.
-        - Texto y entidades: transcribe el texto legible y describe logotipos, carteles, señalización y nombres de entidades visibles.
-        - Contexto visual: distribución de los elementos, primer plano, fondo y relaciones espaciales relevantes.
-        - Calidad técnica: orientación, encuadre, iluminación, nitidez, composición y posibles dificultades para adaptar la imagen a formatos de redes sociales.
-        - Aspectos editoriales: presencia visible de menores, datos personales, información sensible, escenas delicadas o elementos que requieran revisión antes de publicar.
+        - Main content: scene, activity and key elements.
+        - People and objects: approximate number of people, observable actions, relevant clothing, notable objects and surroundings.
+        - Text and entities: transcribe legible text and describe logos, signs, signage and names of visible entities.
+        - Visual context: layout of the elements, foreground, background and relevant spatial relationships.
+        - Technical quality: orientation, framing, lighting, sharpness, composition and possible difficulties adapting the image to social media formats.
+        - Editorial aspects: visible presence of minors, personal data, sensitive information, delicate scenes or elements that require review before publishing.
 
-        REGLAS:
-        - Prioriza la información útil y omite los detalles irrelevantes o que no puedan evaluarse.
-        - No inventes información que no pueda verificarse a partir de la imagen.
-        - Evita valoraciones subjetivas y distingue los hechos observables de las interpretaciones.
+        RULES:
+        - Prioritize useful information and omit details that are irrelevant or cannot be assessed.
+        - Do not invent information that cannot be verified from the image.
+        - Avoid subjective judgments and distinguish observable facts from interpretations.
 
-        Devuelve únicamente la descripción, sin encabezados ni comentarios adicionales,
-        con un máximo de {IMAGE_DESCRIPTION_MAX_CHARS} caracteres.
+        Write the description in Spanish.
+        Return only the description, without headings or additional comments,
+        with a maximum of {IMAGE_DESCRIPTION_MAX_CHARS} characters.
     """
 
 

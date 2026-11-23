@@ -26,10 +26,10 @@ async def search_user_sources(
     query: str,
     runtime: ToolRuntime[RagAgentContext, RagAgentState],
 ) -> Command[Any]:
-    """Busca información concreta en las fuentes del usuario.
+    """Search for specific information in the user's sources.
 
-    Úsala para hechos específicos, privados o temporales que puedan estar entre sus fuentes.
-    No la uses para preguntas generales que puedas responder directamente.
+    Use it for specific, private or time-sensitive facts that may be among their sources.
+    Do not use it for general questions you can answer directly.
     """
     search_count = runtime.state.get("search_count", 0)
 
