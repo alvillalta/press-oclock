@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
-import { MailsService, type QuestionPublic, QuestionsService } from "@/client"
+import { MailsService, QuestionsService } from "@/client"
 
 const dashboardSearchSchema = z.object({
   questionId: z.string().optional().catch(undefined),
@@ -40,17 +40,7 @@ function Dashboard() {
   const mutation = useMutation({
     mutationFn: (question: string) =>
       QuestionsService.createQuestion({ requestBody: { question } }),
-    onSuccess: (createdQuestion) => {
-      queryClient.setQueryData<QuestionPublic[]>(
-        ["questions"],
-        (currentQuestions = []) => {
-          const filteredQuestions = currentQuestions.filter(
-            (question) => question.id !== createdQuestion.id,
-          )
-
-          return [createdQuestion, ...filteredQuestions]
-        },
-      )
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] })
     },
   })

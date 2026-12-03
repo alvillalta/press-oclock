@@ -2,7 +2,6 @@ import {
   type ColumnDef,
   flexRender,
   getCoreRowModel,
-  getPaginationRowModel,
   useReactTable,
 } from "@tanstack/react-table"
 import {
@@ -11,15 +10,9 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react"
+import { useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -28,24 +21,41 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { PAGE_SIZE } from "@/utils"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
+  pageIndex: number
+  rowCount: number
+  onPageChange: (pageIndex: number, options?: { replace: boolean }) => void
   onRowClick?: (row: TData) => void
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
+  pageIndex,
+  rowCount,
+  onPageChange,
   onRowClick,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    manualPagination: true,
+    rowCount,
+    state: { pagination: { pageIndex, pageSize: PAGE_SIZE } },
   })
+  const lastPageIndex = Math.max(table.getPageCount() - 1, 0)
+
+  // Al borrar la última fila de la última página, o con una URL antigua, la página pedida ya no existe
+  useEffect(() => {
+    if (pageIndex > lastPageIndex) {
+      onPageChange(lastPageIndex, { replace: true })
+    }
+  }, [pageIndex, lastPageIndex, onPageChange])
 
   return (
     <div className="flex flex-col gap-4">
@@ -100,51 +110,18 @@ export function DataTable<TData, TValue>({
 
       {table.getPageCount() > 1 && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 border-t bg-muted/20">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="text-sm text-muted-foreground">
-              Mostrando{" "}
-              {table.getState().pagination.pageIndex *
-                table.getState().pagination.pageSize +
-                1}{" "}
-              a{" "}
-              {Math.min(
-                (table.getState().pagination.pageIndex + 1) *
-                  table.getState().pagination.pageSize,
-                data.length,
-              )}{" "}
-              de{" "}
-              <span className="font-medium text-foreground">{data.length}</span>{" "}
-              registros
-            </div>
-            <div className="flex items-center gap-x-2">
-              <p className="text-sm text-muted-foreground">Filas por página</p>
-              <Select
-                value={`${table.getState().pagination.pageSize}`}
-                onValueChange={(value) => {
-                  table.setPageSize(Number(value))
-                }}
-              >
-                <SelectTrigger className="h-8 w-[70px]">
-                  <SelectValue
-                    placeholder={table.getState().pagination.pageSize}
-                  />
-                </SelectTrigger>
-                <SelectContent side="top">
-                  {[5, 10, 25, 50].map((pageSize) => (
-                    <SelectItem key={pageSize} value={`${pageSize}`}>
-                      {pageSize}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="text-sm text-muted-foreground">
+            Mostrando {pageIndex * PAGE_SIZE + 1} a{" "}
+            {Math.min((pageIndex + 1) * PAGE_SIZE, rowCount)} de{" "}
+            <span className="font-medium text-foreground">{rowCount}</span>{" "}
+            registros
           </div>
 
           <div className="flex items-center gap-x-6">
             <div className="flex items-center gap-x-1 text-sm text-muted-foreground">
               <span>Página</span>
               <span className="font-medium text-foreground">
-                {table.getState().pagination.pageIndex + 1}
+                {pageIndex + 1}
               </span>
               <span>de</span>
               <span className="font-medium text-foreground">
@@ -157,7 +134,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 size="sm"
                 className="h-8 w-8 p-0"
-                onClick={() => table.setPageIndex(0)}
+                onClick={() => onPageChange(0)}
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">Ir a la primera página</span>
@@ -167,7 +144,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 size="sm"
                 className="h-8 w-8 p-0"
-                onClick={() => table.previousPage()}
+                onClick={() => onPageChange(pageIndex - 1)}
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">Ir a la página anterior</span>
@@ -177,7 +154,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 size="sm"
                 className="h-8 w-8 p-0"
-                onClick={() => table.nextPage()}
+                onClick={() => onPageChange(pageIndex + 1)}
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">Ir a la página siguiente</span>
@@ -187,7 +164,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 size="sm"
                 className="h-8 w-8 p-0"
-                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                onClick={() => onPageChange(lastPageIndex)}
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">Ir a la última página</span>

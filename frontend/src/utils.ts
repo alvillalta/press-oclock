@@ -1,6 +1,9 @@
 import { AxiosError } from "axios"
 import type { ApiError } from "./client"
 
+// Filas por página de las tablas; el backend no admite más de 50
+export const PAGE_SIZE = 50
+
 function extractErrorMessage(err: ApiError): string {
   if (err instanceof AxiosError) {
     return err.message

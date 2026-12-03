@@ -2,7 +2,7 @@ from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
@@ -23,6 +23,13 @@ def get_db() -> Generator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_db)]
+
+
+MAX_PAGE_SIZE = 50  # Límite de resultados por página por petición del cliente
+
+# Query indica que estos valores vienen de la query string de la URL (parámetros después de ?)
+SkipParam = Annotated[int, Query(ge=0)] 
+LimitParam = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 
 
 def get_token(

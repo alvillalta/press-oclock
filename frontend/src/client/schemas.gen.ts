@@ -325,6 +325,26 @@ export const MailStagePublicSchema = {
     description: 'Propiedades a devolver de MailStage.'
 } as const;
 
+export const MailsPublicSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/MailPublic'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'MailsPublic',
+    description: 'Propiedades a devolver vía API de varios correos.'
+} as const;
+
 export const MessageSchema = {
     properties: {
         message: {
@@ -527,6 +547,26 @@ export const QuestionPublicSchema = {
     type: 'object',
     required: ['question', 'answer', 'id', 'user_id', 'created_at'],
     title: 'QuestionPublic'
+} as const;
+
+export const QuestionsPublicSchema = {
+    properties: {
+        data: {
+            items: {
+                '$ref': '#/components/schemas/QuestionPublic'
+            },
+            type: 'array',
+            title: 'Data'
+        },
+        count: {
+            type: 'integer',
+            title: 'Count'
+        }
+    },
+    type: 'object',
+    required: ['data', 'count'],
+    title: 'QuestionsPublic',
+    description: 'Propiedades a devolver vía API de varias preguntas.'
 } as const;
 
 export const SourceCitationSchema = {

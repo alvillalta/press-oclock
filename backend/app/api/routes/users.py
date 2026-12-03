@@ -6,8 +6,11 @@ from sqlmodel import col, func, select
 
 from app import crud
 from app.api.deps import (
+    MAX_PAGE_SIZE,
     CurrentUser,
+    LimitParam,
     SessionDep,
+    SkipParam,
     get_current_active_superuser,
 )
 from app.core.config import settings
@@ -34,7 +37,9 @@ router = APIRouter(prefix="/users", tags=["users"])
     dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep, skip: SkipParam = 0, limit: LimitParam = MAX_PAGE_SIZE
+) -> Any:
     """
     Retrieve users.
     """
@@ -43,7 +48,10 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
     count = session.exec(count_statement).one()
 
     statement = (
-        select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)
+        select(User)
+        .order_by(col(User.created_at).desc(), col(User.id).desc())  # El id desempata fechas iguales
+        .offset(skip)
+        .limit(limit)
     )
     users = session.exec(statement).all()
 

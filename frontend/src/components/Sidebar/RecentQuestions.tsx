@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
+import { ChevronDown } from "lucide-react"
 
-import { QuestionsService } from "@/client"
+import { type QuestionsPublic, QuestionsService } from "@/client"
 import { DeleteQuestion } from "@/components/Sidebar/DeleteQuestion"
 import {
   SidebarGroup,
@@ -13,6 +14,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
+const QUESTIONS_PAGE_SIZE = 25
 const MAX_VISIBLE_QUESTION_CHARS = 30
 
 function truncateQuestion(text: string) {
@@ -25,15 +27,39 @@ function truncateQuestion(text: string) {
 
 function getQuestionsQueryOptions() {
   return {
-    queryFn: () => QuestionsService.readQuestions({ skip: 0, limit: 50 }),
+    queryFn: ({ pageParam }: { pageParam: number }) =>
+      QuestionsService.readQuestions({
+        skip: pageParam,
+        limit: QUESTIONS_PAGE_SIZE,
+      }),
     queryKey: ["questions"],
+    initialPageParam: 0,
+    getNextPageParam: (lastPage: QuestionsPublic, pages: QuestionsPublic[]) => {
+      const loadedCount = pages.reduce(
+        (total, page) => total + page.data.length,
+        0,
+      )
+      return lastPage.data.length > 0 && loadedCount < lastPage.count
+        ? loadedCount
+        : undefined
+    },
     refetchOnWindowFocus: true,
   }
 }
 
 export function RecentQuestions() {
   const { isMobile, setOpenMobile } = useSidebar()
-  const { data: questions = [] } = useQuery(getQuestionsQueryOptions())
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteQuery(getQuestionsQueryOptions())
+
+  // Una pregunta creada entre dos cargas desplaza las demás y puede repetir alguna entre páginas
+  const questions = Array.from(
+    new Map(
+      data?.pages
+        .flatMap((page) => page.data)
+        .map((question) => [question.id, question]),
+    ).values(),
+  )
 
   const handleQuestionClick = () => {
     if (isMobile) {
@@ -69,6 +95,19 @@ export function RecentQuestions() {
               <DeleteQuestion id={question.id} />
             </SidebarMenuItem>
           ))}
+          {hasNextPage && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                className="cursor-pointer text-muted-foreground"
+                tooltip="Cargar más"
+                disabled={isFetchingNextPage}
+                onClick={() => fetchNextPage()}
+              >
+                <ChevronDown aria-hidden="true" />
+                <span>{isFetchingNextPage ? "Cargando..." : "Cargar más"}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

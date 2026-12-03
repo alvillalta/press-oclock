@@ -1,12 +1,24 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import col, select
+from sqlmodel import col, func, select
 
 from app import crud
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import (
+    MAX_PAGE_SIZE,
+    CurrentUser,
+    LimitParam,
+    SessionDep,
+    SkipParam,
+)
 from app.core.logging import get_logger
-from app.models import Message, Question, QuestionBase, QuestionPublic
+from app.models import (
+    Message,
+    Question,
+    QuestionBase,
+    QuestionPublic,
+    QuestionsPublic,
+)
 from app.rag.embedding import EmbeddingResponseError
 from app.services.rag_service import RagService
 
@@ -15,32 +27,39 @@ router = APIRouter(prefix="/questions", tags=["questions"])
 logger = get_logger(__name__)
 
 
-@router.get("/", response_model=list[QuestionPublic])
+@router.get("/", response_model=QuestionsPublic)
 def read_questions(
-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 50
-) -> list[QuestionPublic]:
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: SkipParam = 0,
+    limit: LimitParam = MAX_PAGE_SIZE,
+) -> QuestionsPublic:
     """
     Retrieve questions.
     """
-    if current_user.is_superuser:
-        statement = (
-            select(Question)
-            .order_by(col(Question.created_at).desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        questions = session.exec(statement).all()
-    else:
-        statement = (
-            select(Question)
-            .where(Question.user_id == current_user.id)
-            .order_by(col(Question.created_at).desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        questions = session.exec(statement).all()
+    count_statement = select(func.count()).select_from(Question)
+    statement = (
+        select(Question)
+        .order_by(col(Question.created_at).desc(), col(Question.id).desc())  # El id desempata fechas iguales
+        .offset(skip)
+        .limit(limit)
+    )
+    if not current_user.is_superuser:
+        count_statement = count_statement.where(Question.user_id == current_user.id)
+        statement = statement.where(Question.user_id == current_user.id)
 
-    return [QuestionPublic.model_validate(question) for question in questions]
+    count = session.exec(count_statement).one()
+    question_rows = session.exec(statement).all()
+
+    questions = [
+        QuestionPublic.model_validate(question)
+        for question in question_rows
+    ]
+
+    return QuestionsPublic(
+        data=questions,
+        count=count,
+    )
 
 
 @router.get("/{id}", response_model=QuestionPublic)

@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 
-import { type QuestionPublic, QuestionsService } from "@/client"
+import { QuestionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -34,9 +34,6 @@ export function DeleteQuestion({ id }: DeleteQuestionProps) {
     onSuccess: () => {
       showSuccessToast("La pregunta se eliminó correctamente")
       setIsOpen(false)
-      queryClient.setQueryData<QuestionPublic[]>(["questions"], (questions) =>
-        questions?.filter((question) => question.id !== id),
-      )
       window.dispatchEvent(new CustomEvent("question-deleted", { detail: id }))
       queryClient.removeQueries({ queryKey: ["question", id], exact: true })
     },

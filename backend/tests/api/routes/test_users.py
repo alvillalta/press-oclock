@@ -1,6 +1,7 @@
 import uuid
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -200,6 +201,46 @@ def test_retrieve_users(
     assert "count" in all_users
     for item in all_users["data"]:
         assert "email" in item
+
+
+def test_retrieve_users_pages_without_overlap(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    users = [create_random_user(db) for _ in range(3)]
+    # Misma fecha en todos: el orden lo decide el id
+    created_at = users[-1].created_at
+    for user in users:
+        user.created_at = created_at
+    db.add_all(users)
+    db.commit()
+    expected_ids = sorted((str(user.id) for user in users), reverse=True)
+
+    pages = [
+        client.get(
+            f"{settings.API_STR}/users/",
+            headers=superuser_token_headers,
+            params={"skip": skip, "limit": 2},
+        ).json()
+        for skip in (0, 2)
+    ]
+
+    total = len(db.exec(select(User.id)).all())
+    assert [page["count"] for page in pages] == [total, total]
+    ids = [item["id"] for page in pages for item in page["data"]]
+    assert ids[:3] == expected_ids
+
+
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 51}, {"skip": -1}])
+def test_retrieve_users_rejects_out_of_range_pagination(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    params: dict[str, int],
+) -> None:
+    response = client.get(
+        f"{settings.API_STR}/users/", headers=superuser_token_headers, params=params
+    )
+
+    assert response.status_code == 422
 
 
 def test_update_user_me(client: TestClient, db: Session) -> None:

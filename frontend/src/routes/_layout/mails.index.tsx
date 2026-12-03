@@ -1,17 +1,27 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Search } from "lucide-react"
-import { Suspense } from "react"
+import { Suspense, useCallback, useDeferredValue } from "react"
+import { z } from "zod"
 
 import { type MailPublic, MailsService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import { columns } from "@/components/Mails/columns"
 import PendingMails from "@/components/Pending/PendingMails"
+import { PAGE_SIZE } from "@/utils"
 
-function getMailsQueryOptions() {
+const mailsSearchSchema = z.object({
+  page: z.number().int().positive().optional().catch(undefined),
+})
+
+function getMailsQueryOptions(page: number) {
   return {
-    queryFn: () => MailsService.readMails({ skip: 0, limit: 100 }),
-    queryKey: ["mails"],
+    queryFn: () =>
+      MailsService.readMails({
+        skip: (page - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      }),
+    queryKey: ["mails", page],
     /* refetchInterval: 5000,
     refetchOnWindowFocus: true, */
   }
@@ -19,17 +29,31 @@ function getMailsQueryOptions() {
 
 export const Route = createFileRoute("/_layout/mails/")({
   component: MailsIndex,
+  validateSearch: mailsSearchSchema,
 })
 
 function MailsTableContent() {
-  const { data: mails } = useSuspenseQuery(getMailsQueryOptions())
-  const navigate = useNavigate()
+  const { page = 1 } = Route.useSearch()
+  // Mientras llega la página nueva sigue visible la actual en lugar del esqueleto
+  const visiblePage = useDeferredValue(page)
+  const { data: mails } = useSuspenseQuery(getMailsQueryOptions(visiblePage))
+  const navigate = useNavigate({ from: Route.fullPath })
+
+  const handlePageChange = useCallback(
+    (pageIndex: number, options?: { replace: boolean }) => {
+      void navigate({
+        search: { page: pageIndex === 0 ? undefined : pageIndex + 1 },
+        replace: options?.replace,
+      })
+    },
+    [navigate],
+  )
 
   const handleRowClick = (mail: MailPublic) => {
     navigate({ to: "/mails/$mailId", params: { mailId: mail.id } })
   }
 
-  if (mails.length === 0) {
+  if (mails.count === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <div className="mb-4 rounded-full bg-muted p-4">
@@ -44,7 +68,14 @@ function MailsTableContent() {
   }
 
   return (
-    <DataTable columns={columns} data={mails} onRowClick={handleRowClick} />
+    <DataTable
+      columns={columns}
+      data={mails.data}
+      pageIndex={visiblePage - 1}
+      rowCount={mails.count}
+      onPageChange={handlePageChange}
+      onRowClick={handleRowClick}
+    />
   )
 }
 

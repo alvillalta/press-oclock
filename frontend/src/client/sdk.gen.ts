@@ -105,11 +105,11 @@ export class LoginService {
 export class MailsService {
     /**
      * Read Mails
-     * Trae una lista de correos y un booleano para indicar si tienen adjuntos
+     * Trae una página de correos, con un booleano para indicar si tienen adjuntos, y el total
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
-     * @returns MailPublic Successful Response
+     * @returns MailsPublic Successful Response
      * @throws ApiError
      */
     public static readMails(data: MailsReadMailsData = {}): CancelablePromise<MailsReadMailsResponse> {
@@ -309,7 +309,7 @@ export class QuestionsService {
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
-     * @returns QuestionPublic Successful Response
+     * @returns QuestionsPublic Successful Response
      * @throws ApiError
      */
     public static readQuestions(data: QuestionsReadQuestionsData = {}): CancelablePromise<QuestionsReadQuestionsResponse> {

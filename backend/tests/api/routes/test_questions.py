@@ -6,9 +6,10 @@ from sqlmodel import Session
 
 from app import crud
 from app.core.config import settings
-from app.models import Question, User
+from app.models import Question, User, UserCreate
 from app.rag.embedding import EmbeddingResponseError
-from tests.utils.user import create_random_user
+from tests.utils.user import create_random_user, user_authentication_headers
+from tests.utils.utils import random_email, random_lower_string
 
 
 def create_question(db: Session, user_id: uuid.UUID) -> Question:
@@ -58,7 +59,55 @@ def test_delete_own_question_removes_it_from_storage_and_reads(
         headers=normal_user_token_headers,
     )
     assert list_response.status_code == 200
-    assert all(item["id"] != str(question_id) for item in list_response.json())
+    assert all(item["id"] != str(question_id) for item in list_response.json()["data"])
+
+
+def test_read_questions_pages_without_overlap(client: TestClient, db: Session) -> None:
+    password = random_lower_string()
+    user = crud.create_user(
+        session=db, user_create=UserCreate(email=random_email(), password=password)
+    )
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=password
+    )
+    items = [create_question(db, user.id) for _ in range(3)]
+    # Los elementos de otro usuario no cuentan en el total
+    create_question(db, create_random_user(db).id)
+    # Misma fecha en todos: el orden lo decide el id
+    created_at = items[0].created_at
+    for item in items:
+        item.created_at = created_at
+    db.add_all(items)
+    db.commit()
+    expected_ids = sorted((str(item.id) for item in items), reverse=True)
+
+    pages = [
+        client.get(
+            f"{settings.API_STR}/questions/",
+            headers=headers,
+            params={"skip": skip, "limit": 2},
+        ).json()
+        for skip in (0, 2)
+    ]
+
+    assert [page["count"] for page in pages] == [3, 3]
+    ids = [item["id"] for page in pages for item in page["data"]]
+    assert ids == expected_ids
+
+
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 51}, {"skip": -1}])
+def test_read_questions_rejects_out_of_range_pagination(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    params: dict[str, int],
+) -> None:
+    response = client.get(
+        f"{settings.API_STR}/questions/",
+        headers=normal_user_token_headers,
+        params=params,
+    )
+
+    assert response.status_code == 422
 
 
 def test_read_question_returns_typed_citations(

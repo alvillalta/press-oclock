@@ -75,6 +75,14 @@ export type MailResponse = {
 };
 
 /**
+ * Propiedades a devolver vía API de varios correos.
+ */
+export type MailsPublic = {
+    data: Array<MailPublic>;
+    count: number;
+};
+
+/**
  * Propiedades a devolver de MailStage.
  */
 export type MailStagePublic = {
@@ -134,6 +142,14 @@ export type QuestionPublic = {
     id: string;
     user_id: string;
     created_at: string;
+};
+
+/**
+ * Propiedades a devolver vía API de varias preguntas.
+ */
+export type QuestionsPublic = {
+    data: Array<QuestionPublic>;
+    count: number;
 };
 
 /**
@@ -246,7 +262,7 @@ export type MailsReadMailsData = {
     skip?: number;
 };
 
-export type MailsReadMailsResponse = (Array<MailPublic>);
+export type MailsReadMailsResponse = (MailsPublic);
 
 export type IngestMailData = {
     formData: Body_ingestMail;
@@ -304,7 +320,7 @@ export type QuestionsReadQuestionsData = {
     skip?: number;
 };
 
-export type QuestionsReadQuestionsResponse = (Array<QuestionPublic>);
+export type QuestionsReadQuestionsResponse = (QuestionsPublic);
 
 export type QuestionsCreateQuestionData = {
     requestBody: QuestionBase;

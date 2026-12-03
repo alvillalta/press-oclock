@@ -161,7 +161,7 @@ class Mail(MailCreate, table=True):
 
 
 class MailPublic(MailBase):
-    """Propiedades a devolver vía API para la vista de lista de correos en frontend."""
+    """Propiedades a devolver vía API para la unidad de lista de correos."""
 
     id: uuid.UUID
     user_id: uuid.UUID
@@ -170,8 +170,15 @@ class MailPublic(MailBase):
     has_attachments: bool = False
 
 
+class MailsPublic(SQLModel):
+    """Propiedades a devolver vía API de la lista de correos."""
+
+    data: list[MailPublic]
+    count: int
+
+
 class AttachmentPublic(SQLModel):
-    """Propiedades a devolver de Attachment."""
+    """Propiedades a devolver de una unidad de Attachment, necesario para definir MailResponse."""
 
     id: uuid.UUID
     filename: str
@@ -181,7 +188,7 @@ class AttachmentPublic(SQLModel):
 
 
 class MailResponse(MailPublic):
-    """Propiedades a devolver vía API para la vista de lista de correo individual."""
+    """Propiedades a devolver vía API para la vista de un correo individual."""
 
     body: str | None = None
     attachments: list[AttachmentPublic] = Field(default_factory=list)
@@ -397,7 +404,7 @@ class QuestionBase(SQLModel):
     # Field no admite strip_whitespace, así que el recorte va en las restricciones de Annotated, que simplemente envuelve la declaración de un tipo
     question: Annotated[str, StringConstraints(strip_whitespace=True)] = Field(
         min_length=1,
-        max_length=800
+        max_length=800,
     )
 
 
@@ -431,6 +438,13 @@ class QuestionPublic(QuestionBase):
     id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime
+
+
+class QuestionsPublic(SQLModel):
+    """Propiedades a devolver vía API de varias preguntas."""
+
+    data: list[QuestionPublic]
+    count: int
 
 
 # OTROS

@@ -26,6 +26,7 @@ from app.models import (
     Source,
     StorageCleanup,
     User,
+    UserCreate,
 )
 from app.rag.embedding import EmbeddingResponseError
 from app.services.storage_cleanup_service import StorageCleanupService
@@ -37,7 +38,8 @@ from tests.utils.fakes import (
     FakeTriageService,
 )
 from tests.utils.mail import create_random_mail
-from tests.utils.user import create_random_user
+from tests.utils.user import create_random_user, user_authentication_headers
+from tests.utils.utils import random_email, random_lower_string
 
 
 @pytest.fixture(autouse=True)
@@ -127,13 +129,63 @@ def test_read_mails(
     )
 
     assert response.status_code == 200
-    mail_response = next(item for item in response.json() if item["id"] == str(mail.id))
+    mail_response = next(
+        item for item in response.json()["data"] if item["id"] == str(mail.id)
+    )
     received_at = datetime.fromisoformat(
         mail_response["received_at"].replace("Z", "+00:00")
     )
     assert received_at == mail.received_at
     assert mail_response["source_id"] == str(mail.source_id)
     assert "body" not in mail_response
+
+
+def test_read_mails_pages_without_overlap(client: TestClient, db: Session) -> None:
+    password = random_lower_string()
+    user = crud.create_user(
+        session=db, user_create=UserCreate(email=random_email(), password=password)
+    )
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=password
+    )
+    items = [create_random_mail(db, user.id) for _ in range(3)]
+    # Los elementos de otro usuario no cuentan en el total
+    create_random_mail(db, create_random_user(db).id)
+    # Misma fecha en todos: el orden lo decide el id
+    created_at = items[0].created_at
+    for item in items:
+        item.created_at = created_at
+    db.add_all(items)
+    db.commit()
+    expected_ids = sorted((str(item.id) for item in items), reverse=True)
+
+    pages = [
+        client.get(
+            f"{settings.API_STR}/mails/",
+            headers=headers,
+            params={"skip": skip, "limit": 2},
+        ).json()
+        for skip in (0, 2)
+    ]
+
+    assert [page["count"] for page in pages] == [3, 3]
+    ids = [item["id"] for page in pages for item in page["data"]]
+    assert ids == expected_ids
+
+
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 51}, {"skip": -1}])
+def test_read_mails_rejects_out_of_range_pagination(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    params: dict[str, int],
+) -> None:
+    response = client.get(
+        f"{settings.API_STR}/mails/",
+        headers=normal_user_token_headers,
+        params=params,
+    )
+
+    assert response.status_code == 422
 
 
 def test_read_mail_returns_original_body(
@@ -422,7 +474,7 @@ def test_pdf_is_extracted_and_indexed(
         headers=superuser_token_headers,
     )
     listed_mail = next(
-        item for item in mails_response.json() if item["id"] == str(mail_id)
+        item for item in mails_response.json()["data"] if item["id"] == str(mail_id)
     )
     assert listed_mail["has_attachments"] is True
 

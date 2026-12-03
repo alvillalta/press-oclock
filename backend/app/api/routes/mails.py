@@ -5,10 +5,17 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import PlainTextResponse
 from pydantic import ValidationError
-from sqlmodel import col, select
+from sqlmodel import col, func, select
 
 from app import crud
-from app.api.deps import CurrentUser, MakeApiKeyDep, SessionDep
+from app.api.deps import (
+    MAX_PAGE_SIZE,
+    CurrentUser,
+    LimitParam,
+    MakeApiKeyDep,
+    SessionDep,
+    SkipParam,
+)
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.integrations.attachment_storage import AttachmentStorage
@@ -20,6 +27,7 @@ from app.models import (
     Mail,
     MailPublic,
     MailResponse,
+    MailsPublic,
     MailStageCreate,
     MailStagePublic,
     Message,
@@ -66,41 +74,41 @@ async def _read_upload(upload: UploadFile) -> tuple[bytes, int, bool]:
     return bytes(content), size_bytes, too_large
 
 
-@router.get("/", response_model=list[MailPublic])
+@router.get("/", response_model=MailsPublic)
 def read_mails(
-    session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 50
-) -> list[MailPublic]:
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: SkipParam = 0,  # valores por defecto si no se pasan en la query string
+    limit: LimitParam = MAX_PAGE_SIZE,
+) -> MailsPublic:
     """
-    Trae una lista de correos y un booleano para indicar si tienen adjuntos
+    Trae una página de correos y el total de unidades
     """
     has_attachments = (
         select(Attachment.id).where(Attachment.mail_id == Mail.id).exists()
     )
-    if current_user.is_superuser:
-        statement = (
-            # Hace una consulta anidada a través de la variable has_attachments como segundo parámetro de la selección
-            select(Mail, has_attachments.label("has_attachments"))
-            .order_by(col(Mail.created_at).desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        mail_rows = session.exec(statement).all()
-    else:
-        statement = (
-            select(Mail, has_attachments.label("has_attachments"))
-            .where(Mail.user_id == current_user.id)
-            .order_by(col(Mail.created_at).desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        mail_rows = session.exec(statement).all()
+    count_statement = select(func.count()).select_from(Mail)  # func.count() es una función nativa de SQLModel para contar el número de filas que devuelve la consulta
+    statement = (
+        # Hace una consulta anidada a través de la variable has_attachments como segundo parámetro de la selección
+        select(Mail, has_attachments.label("has_attachments"))
+        .order_by(col(Mail.created_at).desc(), col(Mail.id).desc())  # El id desempata fechas iguales
+        .offset(skip)
+        .limit(limit)
+    )
+    if not current_user.is_superuser:  # Si no es superusuario, filtra los correos por el usuario actual
+        count_statement = count_statement.where(Mail.user_id == current_user.id)
+        statement = statement.where(Mail.user_id == current_user.id)
 
-    return [
+    count = session.exec(count_statement).one()
+    mail_rows = session.exec(statement).all()
+
+    mails = [
         # Asigna a la clave has_attachments de cada correo MailPublic el booleano determinado
         # "has_files" es el parámetro iterador para el segundo elemento seleccionado en la consulta
         MailPublic.model_validate(mail, update={"has_attachments": bool(has_files)})
         for mail, has_files in mail_rows
     ]
+    return MailsPublic(data=mails, count=count)
 
 
 @router.post("/ingest-mail", response_model=MailStagePublic, operation_id="ingestMail")
