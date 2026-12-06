@@ -163,15 +163,18 @@ def test_delete_question_not_found(
     assert response.json() == {"detail": "Pregunta no encontrada"}
 
 
-def test_delete_another_users_question_is_forbidden(
+@pytest.mark.parametrize("method", ["GET", "DELETE"])
+def test_another_users_question_is_forbidden(
     client: TestClient,
     normal_user_token_headers: dict[str, str],
     db: Session,
+    method: str,
 ) -> None:
     owner = create_random_user(db)
     question = create_question(db, owner.id)
 
-    response = client.delete(
+    response = client.request(
+        method,
         f"{settings.API_STR}/questions/{question.id}",
         headers=normal_user_token_headers,
     )
@@ -180,26 +183,6 @@ def test_delete_another_users_question_is_forbidden(
     assert response.json() == {"detail": "No tienes permisos suficientes"}
     db.expire_all()
     assert db.get(Question, question.id) is not None
-
-
-def test_superuser_can_delete_question(
-    client: TestClient,
-    superuser_token_headers: dict[str, str],
-    db: Session,
-) -> None:
-    owner = create_random_user(db)
-    question = create_question(db, owner.id)
-    question_id = question.id
-
-    response = client.delete(
-        f"{settings.API_STR}/questions/{question_id}",
-        headers=superuser_token_headers,
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {"message": "Pregunta eliminada correctamente"}
-    db.expire_all()
-    assert db.get(Question, question_id) is None
 
 
 def test_create_question_embedding_mismatch_returns_502(

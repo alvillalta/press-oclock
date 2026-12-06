@@ -49,7 +49,9 @@ def read_users(
 
     statement = (
         select(User)
-        .order_by(col(User.created_at).desc(), col(User.id).desc())  # El id desempata fechas iguales
+        .order_by(
+            col(User.created_at).desc(), col(User.id).desc()
+        )  # El id desempata fechas iguales
         .offset(skip)
         .limit(limit)
     )

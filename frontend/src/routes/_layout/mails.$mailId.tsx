@@ -6,7 +6,7 @@ import { useState } from "react"
 import { type AttachmentPublic, MailsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
-import { handleError } from "@/utils"
+import { formatDateTime, handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/mails/$mailId")({
   component: MailDetailPage,
@@ -36,7 +36,7 @@ function MailDetailPage() {
       <div className="mt-4 flex items-start justify-between gap-4 border-b border-border pb-4 text-sm text-muted-foreground">
         <p className="min-w-0 truncate">{mail.sender}</p>
         <p className="shrink-0 text-right">
-          {new Date(mail.received_at).toLocaleString()}
+          {formatDateTime(mail.received_at)}
         </p>
       </div>
 

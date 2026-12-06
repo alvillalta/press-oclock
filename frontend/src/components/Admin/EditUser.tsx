@@ -130,12 +130,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Email"
-                        type="email"
-                        {...field}
-                        required
-                      />
+                      <Input type="email" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -149,11 +144,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                   <FormItem>
                     <FormLabel>Nombre completo</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Nombre completo"
-                        type="text"
-                        {...field}
-                      />
+                      <Input type="text" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -167,11 +158,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                   <FormItem>
                     <FormLabel>Nueva contraseña</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Nueva contraseña"
-                        type="password"
-                        {...field}
-                      />
+                      <Input type="password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -185,11 +172,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                   <FormItem>
                     <FormLabel>Confirmar contraseña</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Confirmar contraseña"
-                        type="password"
-                        {...field}
-                      />
+                      <Input type="password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -207,9 +190,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">
-                      ¿Es superusuario?
-                    </FormLabel>
+                    <FormLabel className="font-normal">Superusuario</FormLabel>
                   </FormItem>
                 )}
               />
@@ -225,7 +206,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">¿Está activo?</FormLabel>
+                    <FormLabel className="font-normal">Activo</FormLabel>
                   </FormItem>
                 )}
               />

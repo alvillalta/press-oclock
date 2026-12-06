@@ -3,6 +3,7 @@ import { Paperclip } from "lucide-react"
 
 import type { MailPublic } from "@/client"
 import { cn } from "@/lib/utils"
+import { formatDateTime } from "@/utils"
 import { MailActionsMenu } from "./MailActionsMenu"
 
 export const columns: ColumnDef<MailPublic>[] = [
@@ -45,7 +46,7 @@ export const columns: ColumnDef<MailPublic>[] = [
     header: "Recibido",
     cell: ({ row }) => (
       <span className="text-muted-foreground">
-        {new Date(row.original.received_at).toLocaleString()}
+        {formatDateTime(row.original.received_at)}
       </span>
     ),
   },

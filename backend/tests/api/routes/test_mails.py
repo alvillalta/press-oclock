@@ -38,7 +38,11 @@ from tests.utils.fakes import (
     FakeTriageService,
 )
 from tests.utils.mail import create_random_mail
-from tests.utils.user import create_random_user, user_authentication_headers
+from tests.utils.user import (
+    authentication_token_from_email,
+    create_random_user,
+    user_authentication_headers,
+)
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -118,14 +122,19 @@ def _ingest(
     )
 
 
-def test_read_mails(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
+def _owner_headers(client: TestClient, db: Session, mail: Mail) -> dict[str, str]:
+    owner = db.get(User, mail.user_id)
+    assert owner is not None
+    return authentication_token_from_email(client=client, email=owner.email, db=db)
+
+
+def test_read_mails(client: TestClient, db: Session) -> None:
     mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, mail)
 
     response = client.get(
         f"{settings.API_STR}/mails/",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
 
     assert response.status_code == 200
@@ -188,14 +197,13 @@ def test_read_mails_rejects_out_of_range_pagination(
     assert response.status_code == 422
 
 
-def test_read_mail_returns_original_body(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
+def test_read_mail_returns_original_body(client: TestClient, db: Session) -> None:
     mail = create_random_mail(db, body="The original body is retained.")
+    owner_headers = _owner_headers(client, db, mail)
 
     response = client.get(
         f"{settings.API_STR}/mails/{mail.id}",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
 
     assert response.status_code == 200
@@ -219,24 +227,32 @@ def test_read_mail_not_found(
     assert response.json()["detail"] == "Correo no encontrado"
 
 
-def test_read_mail_not_enough_permissions(
-    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+@pytest.mark.parametrize("method", ["GET", "DELETE"])
+def test_another_users_mail_is_forbidden(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db: Session,
+    method: str,
 ) -> None:
     mail = create_random_mail(db)
 
-    response = client.get(
+    response = client.request(
+        method,
         f"{settings.API_STR}/mails/{mail.id}",
         headers=normal_user_token_headers,
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "No tienes permisos suficientes"
+    assert response.json() == {"detail": "No tienes permisos suficientes"}
+    db.expire_all()
+    assert db.get(Mail, mail.id) is not None
 
 
 def test_delete_mail_deletes_its_source_and_chunks(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+    client: TestClient, db: Session
 ) -> None:
     mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, mail)
     mail_id = mail.id
     source_id = mail.source_id
     crud.create_chunks(
@@ -254,7 +270,7 @@ def test_delete_mail_deletes_its_source_and_chunks(
 
     response = client.delete(
         f"{settings.API_STR}/mails/{mail_id}",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
 
     assert response.status_code == 200
@@ -267,11 +283,11 @@ def test_delete_mail_deletes_its_source_and_chunks(
 
 def test_delete_mail_cleans_attachment_sources_chunks_and_storage(
     client: TestClient,
-    superuser_token_headers: dict[str, str],
     db: Session,
     fake_storage: FakeAttachmentStorage,
 ) -> None:
     mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, mail)
     assert mail.user_id is not None
     attachment_source = crud.create_source(
         session=db, origin="attachment", user_id=mail.user_id
@@ -302,7 +318,7 @@ def test_delete_mail_cleans_attachment_sources_chunks_and_storage(
 
     response = client.delete(
         f"{settings.API_STR}/mails/{mail_id}",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
 
     assert response.status_code == 200
@@ -409,7 +425,6 @@ def test_ingest_mail_without_body_does_not_create_chunks(
 @pytest.mark.usefixtures("fake_embeddings")
 def test_pdf_is_extracted_and_indexed(
     client: TestClient,
-    superuser_token_headers: dict[str, str],
     db: Session,
     webhook_user: User,
     fake_storage: FakeAttachmentStorage,
@@ -469,9 +484,10 @@ def test_pdf_is_extracted_and_indexed(
     assert mail_stage.status == "completed"
     assert mail_stage.result_summary["stored_count"] == 1
 
+    owner_headers = _owner_headers(client, db, mail)
     mails_response = client.get(
         f"{settings.API_STR}/mails/",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
     listed_mail = next(
         item for item in mails_response.json()["data"] if item["id"] == str(mail_id)
@@ -480,7 +496,7 @@ def test_pdf_is_extracted_and_indexed(
 
     mail_detail = client.get(
         f"{settings.API_STR}/mails/{mail_id}",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
     attachment_metadata = mail_detail.json()["attachments"][0]
     assert attachment_metadata["extraction_status"] == "completed"
@@ -1122,23 +1138,26 @@ def test_attachment_access_uses_authorized_signed_url_and_txt_content(
     db.add(attachment)
     db.commit()
     db.refresh(attachment)
+    owner_headers = _owner_headers(client, db, mail)
 
     signed_url_response = client.get(
         f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/signed-url",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
     assert signed_url_response.status_code == 200
     assert signed_url_response.json()["url"].startswith("https://storage.example/")
 
     text_response = client.get(
         f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/text",
-        headers=superuser_token_headers,
+        headers=owner_headers,
     )
     assert text_response.status_code == 200
     assert text_response.text == "plain text"
 
-    denied_response = client.get(
-        f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/signed-url",
-        headers=normal_user_token_headers,
-    )
-    assert denied_response.status_code == 403
+    for headers in (normal_user_token_headers, superuser_token_headers):
+        for endpoint in ("signed-url", "text"):
+            denied_response = client.get(
+                f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/{endpoint}",
+                headers=headers,
+            )
+            assert denied_response.status_code == 403

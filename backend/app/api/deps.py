@@ -28,7 +28,7 @@ SessionDep = Annotated[Session, Depends(get_db)]
 MAX_PAGE_SIZE = 50  # Límite de resultados por página por petición del cliente
 
 # Query indica que estos valores vienen de la query string de la URL (parámetros después de ?)
-SkipParam = Annotated[int, Query(ge=0)] 
+SkipParam = Annotated[int, Query(ge=0)]
 LimitParam = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 
 

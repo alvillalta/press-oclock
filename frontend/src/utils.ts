@@ -39,6 +39,14 @@ export const handleError = function (
   this(errorMessage)
 }
 
+// Fecha y hora local como DD/MM/AAAA HH:MM, sin segundos
+export const formatDateTime = (value: string): string => {
+  const date = new Date(value)
+  const pad = (number: number) => String(number).padStart(2, "0")
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export const getInitials = (name: string): string => {
   return name
     .split(" ")

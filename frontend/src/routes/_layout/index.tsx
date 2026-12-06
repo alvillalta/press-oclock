@@ -157,7 +157,7 @@ function Dashboard() {
               type="text"
               value={questionInput}
               onChange={(event) => setQuestionInput(event.target.value)}
-              placeholder="Escribe tu pregunta y pulsa Enter"
+              placeholder="Escribe tu pregunta"
               className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors focus-visible:border-primary"
             />
           </form>

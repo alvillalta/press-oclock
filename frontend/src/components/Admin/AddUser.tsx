@@ -120,12 +120,7 @@ const AddUser = () => {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Email"
-                        type="email"
-                        {...field}
-                        required
-                      />
+                      <Input type="email" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -139,11 +134,7 @@ const AddUser = () => {
                   <FormItem>
                     <FormLabel>Nombre completo</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Nombre completo"
-                        type="text"
-                        {...field}
-                      />
+                      <Input type="text" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -162,12 +153,7 @@ const AddUser = () => {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Contraseña"
-                        type="password"
-                        {...field}
-                        required
-                      />
+                      <Input type="password" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -186,12 +172,7 @@ const AddUser = () => {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Confirmar contraseña"
-                        type="password"
-                        {...field}
-                        required
-                      />
+                      <Input type="password" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -209,9 +190,7 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">
-                      ¿Es superusuario?
-                    </FormLabel>
+                    <FormLabel className="font-normal">Superusuario</FormLabel>
                   </FormItem>
                 )}
               />
@@ -227,7 +206,7 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">¿Está activo?</FormLabel>
+                    <FormLabel className="font-normal">Activo</FormLabel>
                   </FormItem>
                 )}
               />

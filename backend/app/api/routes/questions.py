@@ -37,24 +37,25 @@ def read_questions(
     """
     Retrieve questions.
     """
-    count_statement = select(func.count()).select_from(Question)
+    count_statement = (
+        select(func.count())
+        .select_from(Question)
+        .where(Question.user_id == current_user.id)
+    )
     statement = (
         select(Question)
-        .order_by(col(Question.created_at).desc(), col(Question.id).desc())  # El id desempata fechas iguales
+        .where(Question.user_id == current_user.id)
+        .order_by(
+            col(Question.created_at).desc(), col(Question.id).desc()
+        )  # El id desempata fechas iguales
         .offset(skip)
         .limit(limit)
     )
-    if not current_user.is_superuser:
-        count_statement = count_statement.where(Question.user_id == current_user.id)
-        statement = statement.where(Question.user_id == current_user.id)
 
     count = session.exec(count_statement).one()
     question_rows = session.exec(statement).all()
 
-    questions = [
-        QuestionPublic.model_validate(question)
-        for question in question_rows
-    ]
+    questions = [QuestionPublic.model_validate(question) for question in question_rows]
 
     return QuestionsPublic(
         data=questions,
@@ -72,7 +73,7 @@ def read_question(
     question = session.get(Question, id)
     if not question:
         raise HTTPException(status_code=404, detail="Pregunta no encontrada")
-    if (question.user_id != current_user.id) and (not current_user.is_superuser):
+    if question.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     return QuestionPublic.model_validate(question)
 
@@ -110,7 +111,7 @@ def delete_question(
     question = session.get(Question, id)
     if not question:
         raise HTTPException(status_code=404, detail="Pregunta no encontrada")
-    if (question.user_id != current_user.id) and (not current_user.is_superuser):
+    if question.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     crud.delete_question(session=session, question=question)
     session.commit()

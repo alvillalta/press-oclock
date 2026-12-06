@@ -1,10 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import {
-  createFileRoute,
-  Link as RouterLink,
-  redirect,
-} from "@tanstack/react-router"
+import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -32,13 +28,6 @@ type FormData = z.infer<typeof formSchema>
 
 export const Route = createFileRoute("/recover-password")({
   component: RecoverPassword,
-  beforeLoad: async () => {
-    if (isLoggedIn()) {
-      throw redirect({
-        to: "/",
-      })
-    }
-  },
   head: () => ({
     meta: [
       {
@@ -96,11 +85,17 @@ function RecoverPassword() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>
+                    Email{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
                     <Input
                       placeholder="usuario@ejemplo.com"
                       type="email"
+                      aria-required={true}
                       {...field}
                     />
                   </FormControl>
@@ -119,9 +114,11 @@ function RecoverPassword() {
           </div>
 
           <div className="text-center text-sm">
-            ¿Olvidaste tu contraseña?{" "}
-            <RouterLink to="/login" className="underline underline-offset-4">
-              Inicia sesión
+            <RouterLink
+              to={isLoggedIn() ? "/settings" : "/login"}
+              className="underline underline-offset-4"
+            >
+              {isLoggedIn() ? "Volver a Ajustes" : "Volver a Inicio de sesión"}
             </RouterLink>
           </div>
         </form>

@@ -87,17 +87,19 @@ def read_mails(
     has_attachments = (
         select(Attachment.id).where(Attachment.mail_id == Mail.id).exists()
     )
-    count_statement = select(func.count()).select_from(Mail)  # func.count() es una función nativa de SQLModel para contar el número de filas que devuelve la consulta
+    count_statement = (
+        select(func.count()).select_from(Mail).where(Mail.user_id == current_user.id)
+    )  # func.count() es una función nativa de SQLModel para contar el número de filas que devuelve la consulta
     statement = (
         # Hace una consulta anidada a través de la variable has_attachments como segundo parámetro de la selección
         select(Mail, has_attachments.label("has_attachments"))
-        .order_by(col(Mail.created_at).desc(), col(Mail.id).desc())  # El id desempata fechas iguales
+        .where(Mail.user_id == current_user.id)
+        .order_by(
+            col(Mail.created_at).desc(), col(Mail.id).desc()
+        )  # El id desempata fechas iguales
         .offset(skip)
         .limit(limit)
     )
-    if not current_user.is_superuser:  # Si no es superusuario, filtra los correos por el usuario actual
-        count_statement = count_statement.where(Mail.user_id == current_user.id)
-        statement = statement.where(Mail.user_id == current_user.id)
 
     count = session.exec(count_statement).one()
     mail_rows = session.exec(statement).all()
@@ -228,7 +230,7 @@ def read_mail(
     mail = session.get(Mail, id)
     if not mail:
         raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if (mail.user_id != current_user.id) and (not current_user.is_superuser):
+    if mail.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
 
     attachments = _read_attachment_metadata(session, mail.id)
@@ -257,7 +259,7 @@ async def read_attachment_signed_url(
     mail = session.get(Mail, mail_id)
     if mail is None:
         raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if mail.user_id != current_user.id and not current_user.is_superuser:
+    if mail.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     attachment = session.exec(
         select(Attachment).where(
@@ -300,7 +302,7 @@ async def read_text_attachment(
     mail = session.get(Mail, mail_id)
     if mail is None:
         raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if mail.user_id != current_user.id and not current_user.is_superuser:
+    if mail.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     attachment = session.exec(
         select(Attachment).where(
@@ -346,7 +348,7 @@ async def delete_mail(
     mail = session.get(Mail, id)
     if not mail:
         raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if (mail.user_id != current_user.id) and (not current_user.is_superuser):
+    if mail.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
     crud.delete_mail(session=session, mail_in=mail)
     session.commit()
