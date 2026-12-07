@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: "Inicio - Press O'clock",
+        title: "Inicio - Press O'Clock",
       },
     ],
   }),
@@ -149,7 +149,7 @@ function Dashboard() {
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
       {!hasSubmittedQuestion ? (
         <div className="flex min-h-[70vh] flex-col items-center justify-center">
-          <h1 className="mb-6 text-center text-3xl font-semibold tracking-tight">
+          <h1 className="mb-6 text-center text-3xl font-normal tracking-tight">
             Consulta lo que quieras sobre tus correos
           </h1>
           <form onSubmit={handleSubmit} className="w-full max-w-2xl">

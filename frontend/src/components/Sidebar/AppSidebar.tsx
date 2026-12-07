@@ -26,14 +26,16 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-6 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+      {/* Altura fija: al contraer, el logo encoge y la navegación subiría */}
+      <SidebarHeader className="h-18 justify-center px-4 py-6 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
         <Main items={items} />
         <RecentQuestions />
       </SidebarContent>
-      <SidebarFooter>
+      {/* Altura fija: al contraer, shadcn encoge el botón del usuario y el avatar bajaría */}
+      <SidebarFooter className="h-16 justify-center">
         <User user={currentUser} />
       </SidebarFooter>
     </Sidebar>

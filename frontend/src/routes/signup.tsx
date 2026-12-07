@@ -52,7 +52,7 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       {
-        title: "Registro - Press O'clock",
+        title: "Crear cuenta - Press O'Clock",
       },
     ],
   }),
@@ -62,7 +62,7 @@ function SignUp() {
   const { signUpMutation } = useAuth()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       email: "",
@@ -88,7 +88,7 @@ function SignUp() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Crear una cuenta</h1>
+            <h1 className="text-2xl font-bold">Crear cuenta</h1>
           </div>
 
           <div className="grid gap-4">
@@ -97,13 +97,14 @@ function SignUp() {
               name="full_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombre completo</FormLabel>
+                  <FormLabel>
+                    Nombre completo{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="Nombre y apellidos"
-                      type="text"
-                      {...field}
-                    />
+                    <Input type="text" aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -115,13 +116,14 @@ function SignUp() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>
+                    Email{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="usuario@ejemplo.com"
-                      type="email"
-                      {...field}
-                    />
+                    <Input type="email" aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -133,9 +135,14 @@ function SignUp() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Contraseña</FormLabel>
+                  <FormLabel>
+                    Contraseña{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <PasswordInput placeholder="Contraseña" {...field} />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -147,12 +154,14 @@ function SignUp() {
               name="confirm_password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Confirmar contraseña</FormLabel>
+                  <FormLabel>
+                    Confirmar contraseña{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      placeholder="Confirmar contraseña"
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

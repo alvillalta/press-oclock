@@ -95,13 +95,6 @@ def update_user_me(
     """
     Update own user.
     """
-
-    if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
-        if existing_user and existing_user.id != current_user.id:
-            raise HTTPException(
-                status_code=409, detail="Ya existe un usuario con este email"
-            )
     user_data = user_in.model_dump(exclude_unset=True)
     current_user.sqlmodel_update(user_data)
     session.add(current_user)
@@ -212,12 +205,6 @@ def update_user(
             status_code=404,
             detail="No existe ningún usuario con ese id",
         )
-    if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
-        if existing_user and existing_user.id != user_id:
-            raise HTTPException(
-                status_code=409, detail="Ya existe un usuario con este email"
-            )
 
     db_user = crud.update_user(session=session, db_user=db_user, user_in=user_in)
     return db_user

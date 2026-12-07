@@ -41,16 +41,17 @@ class UserRegister(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
 
 
-# Campos aceptados por el superusuario para poder editar un usuario (PATCH parcial)
-class UserUpdate(UserBase):
-    # El PATCH parcial permite omitir el email, aunque UserBase lo declare obligatorio
-    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore[assignment]
+# Campos aceptados por el superusuario para poder editar un usuario (PATCH parcial).
+class UserUpdate(SQLModel):
+    is_active: bool = True
+    is_superuser: bool = False
+    full_name: str | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
+# Sin email por el mismo motivo que UserUpdate
 class UserUpdateMe(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
-    email: EmailStr = Field(unique=True, max_length=255)
 
 
 class UpdatePassword(SQLModel):

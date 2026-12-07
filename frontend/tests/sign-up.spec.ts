@@ -19,8 +19,9 @@ test("Sign up with existing email", async ({ page }) => {
   await page.goto("/signup")
   await page.getByLabel("Nombre completo").fill("Test User")
   await page.getByLabel("Email").fill(user.email)
-  // exact: sin él "Contraseña" también encontraría "Confirmar contraseña" y el botón "Mostrar contraseña"
-  await page.getByLabel("Contraseña", { exact: true }).fill(user.password)
+  // La etiqueta lleva un "*" que getByLabel lee, así que exact ya no sirve. Anclarla al inicio evita
+  // coger también "Confirmar contraseña" y el botón "Mostrar contraseña"
+  await page.getByLabel(/^Contraseña/).fill(user.password)
   await page.getByLabel("Confirmar contraseña").fill(user.password)
   await page.getByRole("button", { name: "Registrarse" }).click()
 

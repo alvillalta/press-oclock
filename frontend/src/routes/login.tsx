@@ -54,7 +54,7 @@ function Login() {
   const { loginMutation } = useAuth()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       username: "",
@@ -75,7 +75,7 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Inicio de sesión</h1>
+            <h1 className="text-2xl font-bold">Iniciar sesión</h1>
           </div>
 
           <div className="grid gap-4">
@@ -84,9 +84,14 @@ function Login() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>
+                    Email{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input type="email" {...field} />
+                    <Input type="email" aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage className="text-xs" />
                 </FormItem>
@@ -99,7 +104,12 @@ function Login() {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
-                    <FormLabel>Contraseña</FormLabel>
+                    <FormLabel>
+                      Contraseña{" "}
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    </FormLabel>
                     <RouterLink
                       to="/recover-password"
                       className="ml-auto text-sm underline-offset-4 hover:underline"
@@ -108,7 +118,7 @@ function Login() {
                     </RouterLink>
                   </div>
                   <FormControl>
-                    <PasswordInput {...field} />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage className="text-xs" />
                 </FormItem>

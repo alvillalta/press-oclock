@@ -21,7 +21,7 @@ This project is based on the [Full Stack FastAPI Template](https://github.com/fa
 
 ## Demo
 
-This demo shows the main **Press O'clock** application behavior.
+This demo shows the main **Press O'Clock** application behavior.
 
 ### Preview
 

@@ -4,7 +4,7 @@ import { Paperclip } from "lucide-react"
 import type { MailPublic } from "@/client"
 import { cn } from "@/lib/utils"
 import { formatDateTime } from "@/utils"
-import { MailActionsMenu } from "./MailActionsMenu"
+import DeleteMail from "./DeleteMail"
 
 export const columns: ColumnDef<MailPublic>[] = [
   {
@@ -55,7 +55,7 @@ export const columns: ColumnDef<MailPublic>[] = [
     header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <MailActionsMenu mail={row.original} />
+        <DeleteMail id={row.original.id} />
       </div>
     ),
   },

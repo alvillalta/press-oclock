@@ -46,9 +46,7 @@ test("Ask a question and open the cited mail", async ({ page }) => {
   )
   await logInUser(page, user.email, user.password)
 
-  await page
-    .getByPlaceholder("Escribe tu pregunta y pulsa Enter")
-    .fill(question)
+  await page.getByPlaceholder("Escribe tu pregunta").fill(question)
   await page.keyboard.press("Enter")
 
   const citation = page.getByRole("button", {

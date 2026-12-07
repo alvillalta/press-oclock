@@ -3,7 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { UserPublic } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { UserActionsMenu } from "./UserActionsMenu"
+import DeleteUser from "./DeleteUser"
+import EditUser from "./EditUser"
 
 export type UserTableData = UserPublic & {
   isCurrentUser: boolean
@@ -67,10 +68,18 @@ export const columns: ColumnDef<UserTableData>[] = [
   {
     id: "actions",
     header: () => <span className="sr-only">Acciones</span>,
-    cell: ({ row }) => (
-      <div className="flex justify-end">
-        <UserActionsMenu user={row.original} />
-      </div>
-    ),
+    cell: ({ row }) => {
+      // Nadie puede editarse ni borrarse a sí mismo desde la administración
+      if (row.original.isCurrentUser) {
+        return null
+      }
+
+      return (
+        <div className="flex justify-end">
+          <EditUser user={row.original} />
+          <DeleteUser id={row.original.id} />
+        </div>
+      )
+    },
   },
 ]

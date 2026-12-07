@@ -19,13 +19,13 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import DeleteConfirmation from "./DeleteConfirmation"
 
 const formSchema = z.object({
   full_name: z
     .string()
     .max(255, { message: "El nombre no puede superar los 255 caracteres" })
     .optional(),
-  email: z.email({ message: "Email no válido" }),
 })
 
 type FormData = z.infer<typeof formSchema>
@@ -38,11 +38,10 @@ const UserInformation = () => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       full_name: currentUser?.full_name ?? undefined,
-      email: currentUser?.email,
     },
   })
 
@@ -64,14 +63,7 @@ const UserInformation = () => {
   })
 
   const onSubmit = (data: FormData) => {
-    const updateData: UserUpdateMe = { email: data.email }
-
-    // Include the required email and only update the name when it changed.
-    if (data.full_name !== currentUser?.full_name) {
-      updateData.full_name = data.full_name
-    }
-
-    mutation.mutate(updateData)
+    mutation.mutate({ full_name: data.full_name })
   }
 
   const onCancel = () => {
@@ -81,7 +73,13 @@ const UserInformation = () => {
 
   return (
     <div className="max-w-md">
-      <h3 className="text-lg font-semibold py-4">Información personal</h3>
+      <div className="flex flex-col gap-2 py-4">
+        <h3 className="text-lg font-semibold">Información personal</h3>
+        {/* El email no se puede cambiar: se muestra fuera del formulario */}
+        <p className="truncate text-sm text-muted-foreground">
+          {currentUser?.email}
+        </p>
+      </div>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
@@ -100,20 +98,6 @@ const UserInformation = () => {
                     disabled={!editMode}
                     {...field}
                   />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input type="email" disabled={!editMode} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -140,9 +124,13 @@ const UserInformation = () => {
                 </Button>
               </>
             ) : (
-              <Button type="button" onClick={toggleEditMode}>
-                Editar
-              </Button>
+              <>
+                <Button type="button" onClick={toggleEditMode}>
+                  Editar
+                </Button>
+                {/* El backend no permite que un superusuario elimine su propia cuenta */}
+                {!currentUser?.is_superuser && <DeleteConfirmation />}
+              </>
             )}
           </div>
         </form>

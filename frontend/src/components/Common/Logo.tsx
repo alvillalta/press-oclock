@@ -22,7 +22,7 @@ export function Logo({
       <>
         <img
           src={fullLogo}
-          alt="PressO'clock"
+          alt="Press O'Clock"
           className={cn(
             "h-6 w-auto group-data-[collapsible=icon]:hidden",
             className,
@@ -30,7 +30,7 @@ export function Logo({
         />
         <img
           src={iconLogo}
-          alt="PressO'clock"
+          alt="Press O'Clock"
           className={cn(
             "size-5 hidden group-data-[collapsible=icon]:block",
             className,
@@ -40,7 +40,7 @@ export function Logo({
     ) : (
       <img
         src={variant === "full" ? fullLogo : iconLogo}
-        alt="PressO'clock"
+        alt="Press O'Clock"
         className={cn(variant === "full" ? "h-6 w-auto" : "size-5", className)}
       />
     )

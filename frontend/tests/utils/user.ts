@@ -10,8 +10,9 @@ export async function signUpNewUser(
 
   await page.getByLabel("Nombre completo").fill(name)
   await page.getByLabel("Email").fill(email)
-  // exact: sin él "Contraseña" también encontraría "Confirmar contraseña" y el botón "Mostrar contraseña"
-  await page.getByLabel("Contraseña", { exact: true }).fill(password)
+  // La etiqueta lleva un "*" que getByLabel lee, así que exact ya no sirve. Anclarla al inicio evita
+  // coger también "Confirmar contraseña" y el botón "Mostrar contraseña"
+  await page.getByLabel(/^Contraseña/).fill(password)
   await page.getByLabel("Confirmar contraseña").fill(password)
   await page.getByRole("button", { name: "Registrarse" }).click()
   // La app redirige a /login solo cuando el registro termina bien: navegar antes cortaría la petición
@@ -22,7 +23,7 @@ export async function logInUser(page: Page, email: string, password: string) {
   await page.goto("/login")
 
   await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Contraseña", { exact: true }).fill(password)
+  await page.getByLabel(/^Contraseña/).fill(password)
   await page.getByRole("button", { name: "Iniciar sesión" }).click()
   await page.waitForURL("/")
   await expect(

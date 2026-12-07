@@ -65,10 +65,10 @@ export function DeleteQuestion({ id }: DeleteQuestionProps) {
           })}
         >
           <DialogHeader>
-            <DialogTitle>Eliminar pregunta</DialogTitle>
+            <DialogTitle>¿Eliminar pregunta?</DialogTitle>
             <DialogDescription>
-              Esta pregunta se eliminará permanentemente. ¿Estás seguro? No
-              podrás deshacer esta acción.
+              Esta pregunta se eliminará permanentemente. No podrás deshacer
+              esta acción.
             </DialogDescription>
           </DialogHeader>
 

@@ -29,6 +29,7 @@ function getUsersQueryOptions(page: number) {
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
   validateSearch: usersSearchSchema,
+  staticData: { title: "Administración", headerAction: AddUser },
   beforeLoad: async () => {
     const user = await UsersService.readUserMe()
     if (!user.is_superuser) {
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/_layout/admin")({
   head: () => ({
     meta: [
       {
-        title: "Administración - Press O'clock",
+        title: "Administración - Press O'Clock",
       },
     ],
   }),
@@ -89,18 +90,5 @@ function UsersTable() {
 }
 
 function Admin() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Usuarios</h1>
-          <p className="text-muted-foreground">
-            Gestiona las cuentas de usuario y sus permisos
-          </p>
-        </div>
-        <AddUser />
-      </div>
-      <UsersTable />
-    </div>
-  )
+  return <UsersTable />
 }

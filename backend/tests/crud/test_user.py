@@ -85,7 +85,7 @@ def test_update_user(db: Session) -> None:
     user_in = UserCreate(email=email, password=password, is_superuser=True)
     user = crud.create_user(session=db, user_create=user_in)
     new_password = random_lower_string()
-    user_in_update = UserUpdate(email=email, password=new_password, is_superuser=True)
+    user_in_update = UserUpdate(password=new_password, is_superuser=True)
     crud.update_user(session=db, db_user=user, user_in=user_in_update)
     user_2 = db.get(User, user.id)
     assert user_2
@@ -102,7 +102,7 @@ def test_update_user_without_password_preserves_existing_password(db: Session) -
         user_create=UserCreate(email=email, password=password),
     )
     existing_hash = user.hashed_password
-    user_update = UserUpdate(email=email, full_name="Updated name")
+    user_update = UserUpdate(full_name="Updated name")
 
     updated_user = crud.update_user(session=db, db_user=user, user_in=user_update)
 

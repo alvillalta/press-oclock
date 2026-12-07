@@ -21,7 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 import { PAGE_SIZE } from "@/utils"
+
+// Igual que las acciones de las preguntas del menú lateral: ocultas hasta pasar por la fila,
+// visibles al navegar con teclado o con el menú abierto, y siempre visibles en móvil (sin hover)
+export const rowActionClassName =
+  "md:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[state=open]:opacity-100"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -86,7 +92,7 @@ export function DataTable<TData, TValue>({
                 onClick={
                   onRowClick ? () => onRowClick(row.original) : undefined
                 }
-                className={onRowClick ? "cursor-pointer" : undefined}
+                className={cn("group/row", onRowClick && "cursor-pointer")}
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id}>

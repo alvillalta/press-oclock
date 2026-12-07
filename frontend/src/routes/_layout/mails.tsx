@@ -5,7 +5,7 @@ export const Route = createFileRoute("/_layout/mails")({
   head: () => ({
     meta: [
       {
-        title: "Correos - Press O'clock",
+        title: "Correos - Press O'Clock",
       },
     ],
   }),

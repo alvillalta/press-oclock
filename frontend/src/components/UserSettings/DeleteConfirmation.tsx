@@ -43,7 +43,7 @@ const DeleteConfirmation = () => {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="destructive" className="mt-3">
+        <Button type="button" variant="secondary">
           Eliminar cuenta
         </Button>
       </DialogTrigger>
@@ -53,9 +53,8 @@ const DeleteConfirmation = () => {
             <DialogTitle>Confirmación requerida</DialogTitle>
             <DialogDescription>
               Todos los datos de tu cuenta se{" "}
-              <strong>eliminarán permanentemente.</strong> Si estás seguro,
-              pulsa <strong>"Eliminar"</strong> para continuar. Esta acción no
-              se puede deshacer.
+              <strong>eliminarán permanentemente.</strong> Esta acción no se
+              puede deshacer.
             </DialogDescription>
           </DialogHeader>
 

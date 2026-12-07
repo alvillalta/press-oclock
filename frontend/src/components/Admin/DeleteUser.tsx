@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { UsersService } from "@/client"
+import { rowActionClassName } from "@/components/Common/DataTable"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,18 +14,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 interface DeleteUserProps {
   id: string
-  onSuccess: () => void
 }
 
-const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
+const DeleteUser = ({ id }: DeleteUserProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -39,7 +39,6 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
     onSuccess: () => {
       showSuccessToast("El usuario se eliminó correctamente")
       setIsOpen(false)
-      onSuccess()
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -53,22 +52,25 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DropdownMenuItem
-        variant="destructive"
-        onSelect={(e) => e.preventDefault()}
-        onClick={() => setIsOpen(true)}
-      >
-        <Trash2 />
-        Eliminar usuario
-      </DropdownMenuItem>
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={rowActionClassName}
+          aria-label="Eliminar usuario"
+          title="Eliminar usuario"
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Eliminar usuario</DialogTitle>
+            <DialogTitle>¿Eliminar usuario?</DialogTitle>
             <DialogDescription>
-              Todos los datos asociados a este usuario también se{" "}
-              <strong>eliminarán permanentemente.</strong> ¿Estás seguro? No
-              podrás deshacer esta acción.
+              Todos los datos asociados a este usuario se{" "}
+              <strong>eliminarán permanentemente.</strong> No podrás deshacer
+              esta acción.
             </DialogDescription>
           </DialogHeader>
 

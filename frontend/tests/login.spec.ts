@@ -6,10 +6,8 @@ import { logInUser, logOutUser } from "./utils/user.ts"
 test("Log in with valid email and password", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Email").fill(firstSuperuser)
-  // exact: sin él "Contraseña" también encontraría el botón "Mostrar contraseña"
-  await page
-    .getByLabel("Contraseña", { exact: true })
-    .fill(firstSuperuserPassword)
+  // Anclada al inicio: la etiqueta lleva un "*" y no debe coger el botón "Mostrar contraseña"
+  await page.getByLabel(/^Contraseña/).fill(firstSuperuserPassword)
   await page.getByRole("button", { name: "Iniciar sesión" }).click()
 
   await expect(page).toHaveURL("/")
@@ -23,7 +21,7 @@ test("Log in with valid email and password", async ({ page }) => {
 test("Log in with invalid password", async ({ page }) => {
   await page.goto("/login")
   await page.getByLabel("Email").fill(firstSuperuser)
-  await page.getByLabel("Contraseña", { exact: true }).fill(randomPassword())
+  await page.getByLabel(/^Contraseña/).fill(randomPassword())
   await page.getByRole("button", { name: "Iniciar sesión" }).click()
 
   // Mensaje del backend: sus errores no se traducen

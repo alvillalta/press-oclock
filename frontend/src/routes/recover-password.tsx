@@ -31,7 +31,7 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recuperar contraseña - Press O'clock",
+        title: "Recuperar contraseña - Press O'Clock",
       },
     ],
   }),
@@ -92,12 +92,7 @@ function RecoverPassword() {
                     </span>
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="usuario@ejemplo.com"
-                      type="email"
-                      aria-required={true}
-                      {...field}
-                    />
+                    <Input type="email" aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -38,8 +38,7 @@ test("Delete a mail", async ({ page }) => {
 
   await page.goto("/mails")
   const row = page.getByRole("row").filter({ hasText: "Correo para borrar" })
-  await row.getByRole("button", { name: "Acciones del correo" }).click()
-  await page.getByRole("menuitem", { name: "Eliminar correo" }).click()
+  await row.getByRole("button", { name: "Eliminar correo" }).click()
   await page.getByRole("button", { name: "Eliminar", exact: true }).click()
 
   await expect(

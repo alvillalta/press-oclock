@@ -5,7 +5,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
-import { StrictMode } from "react"
+import { type ComponentType, StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { ApiError, OpenAPI } from "./client"
 import { Toaster } from "./components/ui/sonner"
@@ -45,6 +45,11 @@ const router = createRouter({ routeTree })
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
+  }
+  // Lo que cada página muestra en la cabecera del layout: su título y, a la derecha, una acción
+  interface StaticDataRouteOption {
+    title?: string
+    headerAction?: ComponentType
   }
 }
 

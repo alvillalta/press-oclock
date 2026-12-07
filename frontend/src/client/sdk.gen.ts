@@ -105,7 +105,7 @@ export class LoginService {
 export class MailsService {
     /**
      * Read Mails
-     * Trae una página de correos, con un booleano para indicar si tienen adjuntos, y el total
+     * Trae una página de correos y el total de unidades
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit

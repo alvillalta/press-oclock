@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { MailsService } from "@/client"
+import { rowActionClassName } from "@/components/Common/DataTable"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,18 +14,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 interface DeleteMailProps {
   id?: string
-  onSuccess: () => void
 }
 
-const DeleteMail = ({ id, onSuccess }: DeleteMailProps) => {
+const DeleteMail = ({ id }: DeleteMailProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -39,7 +39,6 @@ const DeleteMail = ({ id, onSuccess }: DeleteMailProps) => {
     onSuccess: () => {
       showSuccessToast("El correo se eliminó correctamente")
       setIsOpen(false)
-      onSuccess()
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -54,22 +53,31 @@ const DeleteMail = ({ id, onSuccess }: DeleteMailProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DropdownMenuItem
-        variant="destructive"
-        onSelect={(e) => e.preventDefault()}
-        disabled={!id}
-        onClick={() => setIsOpen(true)}
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={rowActionClassName}
+          aria-label="Eliminar correo"
+          title="Eliminar correo"
+          disabled={!id}
+          // La fila del correo abre el detalle al hacer clic: se corta aquí para no navegar
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
+      {/* Los eventos de React atraviesan el portal del diálogo y llegarían también a la fila */}
+      <DialogContent
+        className="sm:max-w-md"
+        onClick={(event) => event.stopPropagation()}
       >
-        <Trash2 />
-        Eliminar correo
-      </DropdownMenuItem>
-      <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Eliminar correo</DialogTitle>
+            <DialogTitle>¿Eliminar correo?</DialogTitle>
             <DialogDescription>
-              Este correo se eliminará permanentemente. ¿Estás seguro? No podrás
-              deshacer esta acción.
+              Este correo se eliminará permanentemente. No podrás deshacer esta
+              acción.
             </DialogDescription>
           </DialogHeader>
 

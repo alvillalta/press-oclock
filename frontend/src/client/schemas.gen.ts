@@ -28,7 +28,7 @@ export const AttachmentPublicSchema = {
     type: 'object',
     required: ['id', 'filename', 'mime_type', 'extraction_status', 'created_at'],
     title: 'AttachmentPublic',
-    description: 'Propiedades a devolver de Attachment.'
+    description: 'Propiedades a devolver de una unidad de Attachment, necesario para definir MailResponse.'
 } as const;
 
 export const AttachmentSignedUrlSchema = {
@@ -201,7 +201,7 @@ export const MailPublicSchema = {
     type: 'object',
     required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
     title: 'MailPublic',
-    description: 'Propiedades a devolver vía API para la vista de lista de correos en frontend.'
+    description: 'Propiedades a devolver vía API para la unidad de lista de correos.'
 } as const;
 
 export const MailResponseSchema = {
@@ -276,7 +276,7 @@ export const MailResponseSchema = {
     type: 'object',
     required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
     title: 'MailResponse',
-    description: 'Propiedades a devolver vía API para la vista de lista de correo individual.'
+    description: 'Propiedades a devolver vía API para la vista de un correo individual.'
 } as const;
 
 export const MailStagePublicSchema = {
@@ -342,7 +342,7 @@ export const MailsPublicSchema = {
     type: 'object',
     required: ['data', 'count'],
     title: 'MailsPublic',
-    description: 'Propiedades a devolver vía API de varios correos.'
+    description: 'Propiedades a devolver vía API de la lista de correos.'
 } as const;
 
 export const MessageSchema = {
@@ -765,19 +765,6 @@ export const UserRegisterSchema = {
 
 export const UserUpdateSchema = {
     properties: {
-        email: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 255,
-                    format: 'email'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Email'
-        },
         is_active: {
             type: 'boolean',
             title: 'Is Active',
@@ -831,16 +818,9 @@ export const UserUpdateMeSchema = {
                 }
             ],
             title: 'Full Name'
-        },
-        email: {
-            type: 'string',
-            maxLength: 255,
-            format: 'email',
-            title: 'Email'
         }
     },
     type: 'object',
-    required: ['email'],
     title: 'UserUpdateMe'
 } as const;
 

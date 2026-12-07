@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Link as RouterLink } from "@tanstack/react-router"
+import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import { ChevronDown } from "lucide-react"
 
 import { type QuestionsPublic, QuestionsService } from "@/client"
@@ -15,16 +15,6 @@ import {
 } from "@/components/ui/sidebar"
 
 const QUESTIONS_PAGE_SIZE = 25
-const MAX_VISIBLE_QUESTION_CHARS = 30
-
-function truncateQuestion(text: string) {
-  if (text.length <= MAX_VISIBLE_QUESTION_CHARS) {
-    return text
-  }
-
-  return `${text.slice(0, MAX_VISIBLE_QUESTION_CHARS)}...`
-}
-
 function getQuestionsQueryOptions() {
   return {
     queryFn: ({ pageParam }: { pageParam: number }) =>
@@ -49,6 +39,12 @@ function getQuestionsQueryOptions() {
 
 export function RecentQuestions() {
   const { isMobile, setOpenMobile } = useSidebar()
+  const openQuestionId = useRouterState({
+    select: (state) =>
+      "questionId" in state.location.search
+        ? state.location.search.questionId
+        : undefined,
+  })
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery(getQuestionsQueryOptions())
 
@@ -71,9 +67,10 @@ export function RecentQuestions() {
     return null
   }
 
-  // El backend ya las devuelve de la más reciente a la más antigua
+  // El backend ya las devuelve de la más reciente a la más antigua.
+  // Con el menú contraído solo quedan los iconos de navegación
   return (
-    <SidebarGroup>
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Recientes</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
@@ -81,6 +78,7 @@ export function RecentQuestions() {
             <SidebarMenuItem key={question.id}>
               <SidebarMenuButton
                 tooltip={question.question}
+                isActive={question.id === openQuestionId}
                 className="cursor-pointer"
                 asChild
               >
@@ -89,7 +87,9 @@ export function RecentQuestions() {
                   search={{ questionId: question.id }}
                   onClick={handleQuestionClick}
                 >
-                  <span>{truncateQuestion(question.question)}</span>
+                  {/* SidebarMenuButton recorta con "…" según el ancho y reserva a la derecha
+                      el hueco de la papelera más un pequeño margen */}
+                  <span>{question.question}</span>
                 </RouterLink>
               </SidebarMenuButton>
               <DeleteQuestion id={question.id} />
