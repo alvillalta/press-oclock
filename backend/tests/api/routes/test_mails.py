@@ -333,6 +333,96 @@ def test_delete_mail_cleans_attachment_sources_chunks_and_storage(
     assert fake_storage.removed_paths == ["mails/mail-id/attachments/file-id"]
 
 
+def test_delete_mails_deletes_every_selected_mail_and_its_storage(
+    client: TestClient,
+    db: Session,
+    fake_storage: FakeAttachmentStorage,
+) -> None:
+    first_mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, first_mail)
+    assert first_mail.user_id is not None
+    second_mail = create_random_mail(db, user_id=first_mail.user_id)
+    attachment_source = crud.create_source(
+        session=db, origin="attachment", user_id=first_mail.user_id
+    )
+    db.add(
+        Attachment(
+            mail_id=second_mail.id,
+            source_id=attachment_source.id,
+            filename="brief.pdf",
+            mime_type="application/pdf",
+            storage_path="mails/second/attachments/file-id",
+        )
+    )
+    db.commit()
+    mail_ids = [first_mail.id, second_mail.id]
+    source_ids = [first_mail.source_id, second_mail.source_id, attachment_source.id]
+
+    response = client.post(
+        f"{settings.API_STR}/mails/delete",
+        headers=owner_headers,
+        # El id repetido no cuenta dos veces
+        json={"ids": [str(mail_id) for mail_id in [*mail_ids, first_mail.id]]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "2 correos eliminados correctamente"
+    db.expire_all()
+    assert all(db.get(Mail, mail_id) is None for mail_id in mail_ids)
+    assert all(db.get(Source, source_id) is None for source_id in source_ids)
+    assert fake_storage.removed_paths == ["mails/second/attachments/file-id"]
+
+
+def test_delete_mails_deletes_nothing_if_a_mail_does_not_exist(
+    client: TestClient, db: Session
+) -> None:
+    mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, mail)
+
+    response = client.post(
+        f"{settings.API_STR}/mails/delete",
+        headers=owner_headers,
+        json={"ids": [str(mail.id), str(uuid.uuid4())]},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Correo no encontrado"}
+    db.expire_all()
+    assert db.get(Mail, mail.id) is not None
+
+
+def test_delete_mails_deletes_nothing_if_a_mail_belongs_to_another_user(
+    client: TestClient, db: Session
+) -> None:
+    own_mail = create_random_mail(db)
+    owner_headers = _owner_headers(client, db, own_mail)
+    other_mail = create_random_mail(db)
+
+    response = client.post(
+        f"{settings.API_STR}/mails/delete",
+        headers=owner_headers,
+        json={"ids": [str(own_mail.id), str(other_mail.id)]},
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "No tienes permisos suficientes"}
+    db.expire_all()
+    assert db.get(Mail, own_mail.id) is not None
+    assert db.get(Mail, other_mail.id) is not None
+
+
+def test_delete_mails_rejects_an_empty_selection(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    response = client.post(
+        f"{settings.API_STR}/mails/delete",
+        headers=normal_user_token_headers,
+        json={"ids": []},
+    )
+
+    assert response.status_code == 422
+
+
 @pytest.mark.usefixtures("webhook_user", "fake_embeddings")
 def test_ingest_persists_mail_before_indexing_body(
     client: TestClient,

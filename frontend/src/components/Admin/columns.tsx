@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table"
 
 import type { UserPublic } from "@/client"
+import { rowActionClassName } from "@/components/Common/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import DeleteUser from "./DeleteUser"
@@ -76,8 +77,11 @@ export const columns: ColumnDef<UserTableData>[] = [
 
       return (
         <div className="flex justify-end">
-          <EditUser user={row.original} />
-          <DeleteUser id={row.original.id} />
+          <EditUser user={row.original} triggerClassName={rowActionClassName} />
+          <DeleteUser
+            id={row.original.id}
+            triggerClassName={rowActionClassName}
+          />
         </div>
       )
     },

@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { UsersService } from "@/client"
-import { rowActionClassName } from "@/components/Common/DataTable"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -22,9 +21,11 @@ import { handleError } from "@/utils"
 
 interface DeleteUserProps {
   id: string
+  triggerClassName?: string
+  onSuccess?: () => void
 }
 
-const DeleteUser = ({ id }: DeleteUserProps) => {
+const DeleteUser = ({ id, triggerClassName, onSuccess }: DeleteUserProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -39,6 +40,7 @@ const DeleteUser = ({ id }: DeleteUserProps) => {
     onSuccess: () => {
       showSuccessToast("El usuario se eliminó correctamente")
       setIsOpen(false)
+      onSuccess?.()
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -56,7 +58,7 @@ const DeleteUser = ({ id }: DeleteUserProps) => {
         <Button
           variant="ghost"
           size="icon"
-          className={rowActionClassName}
+          className={triggerClassName}
           aria-label="Eliminar usuario"
           title="Eliminar usuario"
         >

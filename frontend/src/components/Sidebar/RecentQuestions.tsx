@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import { ChevronDown } from "lucide-react"
 
-import { type QuestionsPublic, QuestionsService } from "@/client"
+import { QuestionsService } from "@/client"
 import { DeleteQuestion } from "@/components/Sidebar/DeleteQuestion"
 import {
   SidebarGroup,
@@ -13,6 +13,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { flattenUniqueById, getNextPageSkip } from "@/utils"
 
 const QUESTIONS_PAGE_SIZE = 25
 function getQuestionsQueryOptions() {
@@ -24,15 +25,7 @@ function getQuestionsQueryOptions() {
       }),
     queryKey: ["questions"],
     initialPageParam: 0,
-    getNextPageParam: (lastPage: QuestionsPublic, pages: QuestionsPublic[]) => {
-      const loadedCount = pages.reduce(
-        (total, page) => total + page.data.length,
-        0,
-      )
-      return lastPage.data.length > 0 && loadedCount < lastPage.count
-        ? loadedCount
-        : undefined
-    },
+    getNextPageParam: getNextPageSkip,
     refetchOnWindowFocus: true,
   }
 }
@@ -48,14 +41,7 @@ export function RecentQuestions() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery(getQuestionsQueryOptions())
 
-  // Una pregunta creada entre dos cargas desplaza las demás y puede repetir alguna entre páginas
-  const questions = Array.from(
-    new Map(
-      data?.pages
-        .flatMap((page) => page.data)
-        .map((question) => [question.id, question]),
-    ).values(),
-  )
+  const questions = flattenUniqueById(data?.pages ?? [])
 
   const handleQuestionClick = () => {
     if (isMobile) {

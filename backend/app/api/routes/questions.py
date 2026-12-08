@@ -5,7 +5,6 @@ from sqlmodel import col, func, select
 
 from app import crud
 from app.api.deps import (
-    MAX_PAGE_SIZE,
     CurrentUser,
     LimitParam,
     SessionDep,
@@ -13,6 +12,7 @@ from app.api.deps import (
 )
 from app.core.logging import get_logger
 from app.models import (
+    MAX_PAGE_SIZE,
     Message,
     Question,
     QuestionBase,

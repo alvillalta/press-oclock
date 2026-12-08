@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { MailsService } from "@/client"
-import { rowActionClassName } from "@/components/Common/DataTable"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -22,9 +21,10 @@ import { handleError } from "@/utils"
 
 interface DeleteMailProps {
   id?: string
+  triggerClassName?: string
 }
 
-const DeleteMail = ({ id }: DeleteMailProps) => {
+const DeleteMail = ({ id, triggerClassName }: DeleteMailProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -57,7 +57,7 @@ const DeleteMail = ({ id }: DeleteMailProps) => {
         <Button
           variant="ghost"
           size="icon"
-          className={rowActionClassName}
+          className={triggerClassName}
           aria-label="Eliminar correo"
           title="Eliminar correo"
           disabled={!id}

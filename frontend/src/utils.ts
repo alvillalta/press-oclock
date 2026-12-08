@@ -4,6 +4,33 @@ import type { ApiError } from "./client"
 // Filas por página de las tablas; el backend no admite más de 50
 export const PAGE_SIZE = 50
 
+// Una página de cualquier listado paginado del backend (correos, usuarios, preguntas)
+interface ListPage<T> {
+  data: T[]
+  count: number
+}
+
+// Listas con "Cargar más": el skip de la siguiente carga, o undefined si ya está todo cargado
+export const getNextPageSkip = <T>(
+  lastPage: ListPage<T>,
+  pages: ListPage<T>[],
+): number | undefined => {
+  const loadedCount = pages.reduce((total, page) => total + page.data.length, 0)
+  return lastPage.data.length > 0 && loadedCount < lastPage.count
+    ? loadedCount
+    : undefined
+}
+
+// Un elemento creado entre dos cargas desplaza los demás y puede repetir alguno entre páginas
+export const flattenUniqueById = <T extends { id: string }>(
+  pages: ListPage<T>[],
+): T[] =>
+  Array.from(
+    new Map(
+      pages.flatMap((page) => page.data).map((item) => [item.id, item]),
+    ).values(),
+  )
+
 function extractErrorMessage(err: ApiError): string {
   if (err instanceof AxiosError) {
     return err.message

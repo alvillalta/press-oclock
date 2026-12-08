@@ -75,6 +75,13 @@ export type MailResponse = {
 };
 
 /**
+ * Correos a borrar de una vez desde la bandeja.
+ */
+export type MailsDelete = {
+    ids: Array<(string)>;
+};
+
+/**
  * Propiedades a devolver vía API de la lista de correos.
  */
 export type MailsPublic = {
@@ -267,6 +274,12 @@ export type IngestMailData = {
 };
 
 export type IngestMailResponse = (MailStagePublic);
+
+export type DeleteMailsData = {
+    requestBody: MailsDelete;
+};
+
+export type DeleteMailsResponse = (Message);
 
 export type MailsReadMailData = {
     id: string;

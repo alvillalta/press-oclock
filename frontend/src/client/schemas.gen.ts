@@ -325,6 +325,25 @@ export const MailStagePublicSchema = {
     description: 'Propiedades a devolver de MailStage.'
 } as const;
 
+export const MailsDeleteSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'string',
+                format: 'uuid'
+            },
+            type: 'array',
+            maxItems: 50,
+            minItems: 1,
+            title: 'Ids'
+        }
+    },
+    type: 'object',
+    required: ['ids'],
+    title: 'MailsDelete',
+    description: 'Correos a borrar de una vez desde la bandeja.'
+} as const;
+
 export const MailsPublicSchema = {
     properties: {
         data: {

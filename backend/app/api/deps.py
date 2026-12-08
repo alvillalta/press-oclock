@@ -11,7 +11,7 @@ from sqlmodel import Session
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
-from app.models import TokenPayload, User
+from app.models import MAX_PAGE_SIZE, TokenPayload, User
 
 bearer_scheme = HTTPBearer()
 api_key_header = APIKeyHeader(name="X-API-Key")
@@ -24,8 +24,6 @@ def get_db() -> Generator[Session]:
 
 SessionDep = Annotated[Session, Depends(get_db)]
 
-
-MAX_PAGE_SIZE = 50  # Límite de resultados por página por petición del cliente
 
 # Query indica que estos valores vienen de la query string de la URL (parámetros después de ?)
 SkipParam = Annotated[int, Query(ge=0)]

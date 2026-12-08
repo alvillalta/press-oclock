@@ -30,21 +30,19 @@ function UserSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Tabs defaultValue="my-profile">
-        <TabsList>
-          {tabsConfig.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+    <Tabs defaultValue="my-profile" className="gap-6">
+      <TabsList>
         {tabsConfig.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value}>
-            <tab.component />
-          </TabsContent>
+          <TabsTrigger key={tab.value} value={tab.value}>
+            {tab.title}
+          </TabsTrigger>
         ))}
-      </Tabs>
-    </div>
+      </TabsList>
+      {tabsConfig.map((tab) => (
+        <TabsContent key={tab.value} value={tab.value}>
+          <tab.component />
+        </TabsContent>
+      ))}
+    </Tabs>
   )
 }

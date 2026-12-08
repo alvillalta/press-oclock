@@ -9,7 +9,6 @@ from sqlmodel import col, func, select
 
 from app import crud
 from app.api.deps import (
-    MAX_PAGE_SIZE,
     CurrentUser,
     LimitParam,
     MakeApiKeyDep,
@@ -20,6 +19,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.integrations.attachment_storage import AttachmentStorage
 from app.models import (
+    MAX_PAGE_SIZE,
     Attachment,
     AttachmentPublic,
     AttachmentSignedUrl,
@@ -27,6 +27,7 @@ from app.models import (
     Mail,
     MailPublic,
     MailResponse,
+    MailsDelete,
     MailsPublic,
     MailStageCreate,
     MailStagePublic,
@@ -78,7 +79,7 @@ async def _read_upload(upload: UploadFile) -> tuple[bytes, int, bool]:
 def read_mails(
     session: SessionDep,
     current_user: CurrentUser,
-    skip: SkipParam = 0,  # valores por defecto si no se pasan en la query string
+    skip: SkipParam = 0,  
     limit: LimitParam = MAX_PAGE_SIZE,
 ) -> MailsPublic:
     """
@@ -218,6 +219,29 @@ async def ingest_mail(
         raise HTTPException(status_code=409, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.post("/delete", operation_id="deleteMails")
+async def delete_mails(
+    session: SessionDep, current_user: CurrentUser, mails_in: MailsDelete
+) -> Message:
+    """
+    Borra varios correos a la vez: o se borran todos o ninguno.
+    """
+    mail_ids = set(mails_in.ids)  # set() elimina ids duplicados si no se llamase desde el frontend para pasar las validaciones
+    mails = session.exec(select(Mail).where(col(Mail.id).in_(mail_ids))).all()
+    # Se valida todo antes de borrar para no dejar un borrado a medias
+    if len(mails) != len(mail_ids):
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
+    if any(mail.user_id != current_user.id for mail in mails):
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
+    for mail in mails:
+        crud.delete_mail(session=session, mail_in=mail)
+    session.commit()
+    await StorageCleanupService(session=session).process_pending()
+    if len(mails) == 1:
+        return Message(message="1 correo eliminado correctamente")
+    return Message(message=f"{len(mails)} correos eliminados correctamente")
 
 
 @router.get("/{id}", response_model=MailResponse)

@@ -67,102 +67,104 @@ const ChangePassword = () => {
 
   return (
     <div className="max-w-md">
-      <h3 className="text-lg font-semibold py-4">Cambiar contraseña</h3>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
         >
-          <p className="text-sm text-muted-foreground">
-            Introduce tu contraseña actual para continuar.
-          </p>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-lg font-semibold">Cambiar contraseña</h3>
+            <p className="text-sm text-muted-foreground">
+              Introduce tu contraseña actual para continuar.
+            </p>
+          </div>
 
-          <FormField
-            control={form.control}
-            name="current_password"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <div className="flex items-center">
+          <div className="grid gap-4">
+            <FormField
+              control={form.control}
+              name="current_password"
+              render={({ field, fieldState }) => (
+                <FormItem>
+                  <div className="flex items-center">
+                    <FormLabel>
+                      Contraseña actual{" "}
+                      <span className="text-destructive" aria-hidden="true">
+                        *
+                      </span>
+                    </FormLabel>
+                    <RouterLink
+                      to="/recover-password"
+                      className="ml-auto text-sm underline-offset-4 hover:underline"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </RouterLink>
+                  </div>
+                  <FormControl>
+                    <PasswordInput
+                      aria-required={true}
+                      aria-invalid={fieldState.invalid}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <Separator />
+
+            <FormField
+              control={form.control}
+              name="new_password"
+              render={({ field, fieldState }) => (
+                <FormItem>
                   <FormLabel>
-                    Contraseña actual{" "}
+                    Nueva contraseña{" "}
                     <span className="text-destructive" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
-                  <RouterLink
-                    to="/recover-password"
-                    className="ml-auto text-sm underline-offset-4 hover:underline"
-                  >
-                    ¿Olvidaste tu contraseña?
-                  </RouterLink>
-                </div>
-                <FormControl>
-                  <PasswordInput
-                    aria-required={true}
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                  <FormControl>
+                    <PasswordInput
+                      aria-required={true}
+                      aria-invalid={fieldState.invalid}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <Separator />
+            <FormField
+              control={form.control}
+              name="confirm_password"
+              render={({ field, fieldState }) => (
+                <FormItem>
+                  <FormLabel>
+                    Confirmar nueva contraseña{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      aria-required={true}
+                      aria-invalid={fieldState.invalid}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="new_password"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <FormLabel>
-                  Nueva contraseña{" "}
-                  <span className="text-destructive" aria-hidden="true">
-                    *
-                  </span>
-                </FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    aria-required={true}
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="confirm_password"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <FormLabel>
-                  Confirmar nueva contraseña{" "}
-                  <span className="text-destructive" aria-hidden="true">
-                    *
-                  </span>
-                </FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    aria-required={true}
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <LoadingButton
-            type="submit"
-            loading={mutation.isPending}
-            className="self-start"
-          >
-            Actualizar contraseña
-          </LoadingButton>
+            <div className="flex gap-3">
+              <LoadingButton type="submit" loading={mutation.isPending}>
+                Actualizar contraseña
+              </LoadingButton>
+            </div>
+          </div>
         </form>
       </Form>
     </div>

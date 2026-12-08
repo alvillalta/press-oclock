@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { Paperclip } from "lucide-react"
 
 import type { MailPublic } from "@/client"
+import { rowActionClassName } from "@/components/Common/DataTable"
 import { cn } from "@/lib/utils"
 import { formatDateTime } from "@/utils"
 import DeleteMail from "./DeleteMail"
@@ -9,9 +10,24 @@ import DeleteMail from "./DeleteMail"
 export const columns: ColumnDef<MailPublic>[] = [
   {
     accessorKey: "sender",
-    header: "Remitente",
+    // Se desplaza lo mismo que el hueco del clip para quedar alineado con el remitente
+    header: () => <span className="pl-6">Remitente</span>,
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.sender}</span>
+      <div className="flex min-w-0 items-center gap-4">
+        {/* El hueco existe aunque no haya adjuntos, para que los remitentes queden alineados.
+            El margen negativo lo acerca a la casilla, que está en la celda anterior */}
+        <span className="-ml-2 flex w-4 shrink-0">
+          {row.original.has_attachments && (
+            <span title="Adjuntos">
+              <Paperclip
+                aria-label="Adjuntos"
+                className="size-4 text-muted-foreground"
+              />
+            </span>
+          )}
+        </span>
+        <span className="font-medium">{row.original.sender}</span>
+      </div>
     ),
   },
   {
@@ -20,24 +36,14 @@ export const columns: ColumnDef<MailPublic>[] = [
     cell: ({ row }) => {
       const subject = row.original.subject
       return (
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className={cn(
-              "max-w-xs truncate block text-muted-foreground",
-              !subject && "italic",
-            )}
-          >
-            {subject || "Sin asunto"}
-          </span>
-          {row.original.has_attachments && (
-            <span title="Adjuntos">
-              <Paperclip
-                aria-label="Adjuntos"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </span>
+        <span
+          className={cn(
+            "max-w-xs truncate block text-muted-foreground",
+            !subject && "italic",
           )}
-        </div>
+        >
+          {subject || "Sin asunto"}
+        </span>
       )
     },
   },
@@ -55,7 +61,10 @@ export const columns: ColumnDef<MailPublic>[] = [
     header: () => <span className="sr-only">Acciones</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <DeleteMail id={row.original.id} />
+        <DeleteMail
+          id={row.original.id}
+          triggerClassName={rowActionClassName}
+        />
       </div>
     ),
   },

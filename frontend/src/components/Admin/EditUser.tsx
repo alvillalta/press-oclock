@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { type UserPublic, UsersService } from "@/client"
-import { rowActionClassName } from "@/components/Common/DataTable"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -56,9 +55,11 @@ type FormData = z.infer<typeof formSchema>
 
 interface EditUserProps {
   user: UserPublic
+  triggerClassName?: string
+  onSuccess?: () => void
 }
 
-const EditUser = ({ user }: EditUserProps) => {
+const EditUser = ({ user, triggerClassName, onSuccess }: EditUserProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -80,6 +81,7 @@ const EditUser = ({ user }: EditUserProps) => {
     onSuccess: () => {
       showSuccessToast("Usuario actualizado correctamente")
       setIsOpen(false)
+      onSuccess?.()
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -102,7 +104,7 @@ const EditUser = ({ user }: EditUserProps) => {
         <Button
           variant="ghost"
           size="icon"
-          className={rowActionClassName}
+          className={triggerClassName}
           aria-label="Editar usuario"
           title="Editar usuario"
         >

@@ -73,65 +73,68 @@ const UserInformation = () => {
 
   return (
     <div className="max-w-md">
-      <div className="flex flex-col gap-2 py-4">
-        <h3 className="text-lg font-semibold">Información personal</h3>
-        {/* El email no se puede cambiar: se muestra fuera del formulario */}
-        <p className="truncate text-sm text-muted-foreground">
-          {currentUser?.email}
-        </p>
-      </div>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
         >
-          <FormField
-            control={form.control}
-            name="full_name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nombre completo</FormLabel>
-                <FormControl>
-                  <Input
-                    type="text"
-                    placeholder="Sin nombre"
-                    disabled={!editMode}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="flex flex-col gap-2">
+            <h3 className="text-lg font-semibold">Información personal</h3>
+            {/* El email no se puede cambiar: se muestra como texto, no como campo */}
+            <p className="truncate text-sm text-muted-foreground">
+              {currentUser?.email}
+            </p>
+          </div>
 
-          <div className="flex gap-3">
-            {editMode ? (
-              <>
-                <LoadingButton
-                  type="submit"
-                  loading={mutation.isPending}
-                  disabled={!form.formState.isDirty}
-                >
-                  Guardar
-                </LoadingButton>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onCancel}
-                  disabled={mutation.isPending}
-                >
-                  Cancelar
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button type="button" onClick={toggleEditMode}>
-                  Editar
-                </Button>
-                {/* El backend no permite que un superusuario elimine su propia cuenta */}
-                {!currentUser?.is_superuser && <DeleteConfirmation />}
-              </>
-            )}
+          <div className="grid gap-4">
+            <FormField
+              control={form.control}
+              name="full_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nombre completo</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      placeholder="Sin nombre"
+                      disabled={!editMode}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex gap-3">
+              {editMode ? (
+                <>
+                  <LoadingButton
+                    type="submit"
+                    loading={mutation.isPending}
+                    disabled={!form.formState.isDirty}
+                  >
+                    Guardar
+                  </LoadingButton>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onCancel}
+                    disabled={mutation.isPending}
+                  >
+                    Cancelar
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button type="button" onClick={toggleEditMode}>
+                    Editar
+                  </Button>
+                  {/* El backend no permite que un superusuario elimine su propia cuenta */}
+                  {!currentUser?.is_superuser && <DeleteConfirmation />}
+                </>
+              )}
+            </div>
           </div>
         </form>
       </Form>

@@ -47,7 +47,6 @@ class StorageCleanupService:
         cursor_id = None
         # El bucle es infinito para procesar por lotes (limit) hasta que lo corta un break (cuando ya no queda nada)
         while True:
-            # El filtro attempt_count < max_attempts excluye los venenos
             cleanup_records = crud.get_pending_storage_cleanup(
                 session=self.session,
                 limit=self.limit,

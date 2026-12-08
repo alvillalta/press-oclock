@@ -9,6 +9,8 @@ from sqlmodel import JSON, Field, Relationship, SQLModel
 
 from app.core.config import settings
 
+MAX_PAGE_SIZE = 50  # Máximo número de elementos por petición: para paginación y borrado múltiple
+
 
 def get_datetime_utc() -> datetime:
     return datetime.now(UTC)
@@ -176,6 +178,12 @@ class MailsPublic(SQLModel):
 
     data: list[MailPublic]
     count: int
+
+
+class MailsDelete(SQLModel):
+    """Borrado múltiple de correos desde la bandeja de entrada."""
+
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=MAX_PAGE_SIZE)
 
 
 class AttachmentPublic(SQLModel):
