@@ -66,13 +66,52 @@ export const handleError = function (
   this(errorMessage)
 }
 
+const pad = (number: number) => String(number).padStart(2, "0")
+
+// Fecha local como DD/MM/AAAA
+const formatDate = (date: Date): string =>
+  `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
+
+// Hora local como HH:MM, sin segundos
+const formatTime = (date: Date): string =>
+  `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
 // Fecha y hora local como DD/MM/AAAA HH:MM, sin segundos
 export const formatDateTime = (value: string): string => {
   const date = new Date(value)
-  const pad = (number: number) => String(number).padStart(2, "0")
-  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`
-  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${formatDate(date)} ${formatTime(date)}`
 }
+
+// "7 dic": día y mes abreviado en español
+const dayAndShortMonth = new Intl.DateTimeFormat("es", {
+  day: "numeric",
+  month: "short",
+})
+
+// La hora si es de hoy, día y mes si es de este año y la fecha si es de otro.
+// La fecha y hora completas quedan para el detalle del correo
+export const formatMailListDate = (
+  value: string,
+  now: Date = new Date(),
+): string => {
+  const date = new Date(value)
+  if (date.getFullYear() !== now.getFullYear()) {
+    return formatDate(date)
+  }
+  const isToday =
+    date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
+  return isToday ? formatTime(date) : dayAndShortMonth.format(date)
+}
+
+// El backend guarda nombre y apellidos por separado; para mostrarlos se unen ignorando los vacíos
+export const getFullName = (user: {
+  first_name?: string | null
+  last_name?: string | null
+}): string =>
+  [user.first_name, user.last_name]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ")
 
 export const getInitials = (name: string): string => {
   return name

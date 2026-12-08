@@ -33,9 +33,15 @@ import { handleError } from "@/utils"
 const formSchema = z
   .object({
     email: z.email({ message: "Email no válido" }),
-    full_name: z
+    first_name: z
       .string()
       .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+      .optional(),
+    last_name: z
+      .string()
+      .max(255, {
+        message: "Los apellidos no pueden superar los 255 caracteres",
+      })
       .optional(),
     password: z
       .string()
@@ -63,7 +69,8 @@ const AddUser = () => {
     criteriaMode: "all",
     defaultValues: {
       email: "",
-      full_name: "",
+      first_name: "",
+      last_name: "",
       password: "",
       confirm_password: "",
       is_superuser: false,
@@ -126,10 +133,24 @@ const AddUser = () => {
 
               <FormField
                 control={form.control}
-                name="full_name"
+                name="first_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nombre completo</FormLabel>
+                    <FormLabel>Nombre</FormLabel>
+                    <FormControl>
+                      <Input type="text" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="last_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Apellidos</FormLabel>
                     <FormControl>
                       <Input type="text" {...field} />
                     </FormControl>

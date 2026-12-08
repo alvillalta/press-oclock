@@ -28,9 +28,10 @@ test("User can reset password successfully using the link", async ({
   }
 
   await page.goto(url)
-  await page.getByLabel("Nueva contraseña").fill(newPassword)
-  await page.getByLabel("Confirmar contraseña").fill(newPassword)
-  await page.getByRole("button", { name: "Restablecer contraseña" }).click()
+  // Anclada al inicio: getByLabel busca sin distinguir mayúsculas y "Confirmar nueva contraseña" también coincidiría
+  await page.getByLabel(/^Nueva contraseña/).fill(newPassword)
+  await page.getByLabel("Confirmar nueva contraseña").fill(newPassword)
+  await page.getByRole("button", { name: "Continuar" }).click()
   await expect(
     page.getByText("Contraseña actualizada correctamente"),
   ).toBeVisible()
@@ -42,9 +43,9 @@ test("Expired or invalid reset link", async ({ page }) => {
   const password = randomPassword()
 
   await page.goto("/reset-password?token=invalidtoken")
-  await page.getByLabel("Nueva contraseña").fill(password)
-  await page.getByLabel("Confirmar contraseña").fill(password)
-  await page.getByRole("button", { name: "Restablecer contraseña" }).click()
+  await page.getByLabel(/^Nueva contraseña/).fill(password)
+  await page.getByLabel("Confirmar nueva contraseña").fill(password)
+  await page.getByRole("button", { name: "Continuar" }).click()
 
   // Mensaje del backend: sus errores no se traducen
   await expect(page.getByText("Token no válido")).toBeVisible()

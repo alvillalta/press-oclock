@@ -12,7 +12,7 @@ const PendingUsers = () => (
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead>Nombre completo</TableHead>
+        <TableHead>Nombre</TableHead>
         <TableHead>Email</TableHead>
         <TableHead>Rol</TableHead>
         <TableHead>Estado</TableHead>

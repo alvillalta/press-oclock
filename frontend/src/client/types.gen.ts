@@ -75,7 +75,7 @@ export type MailResponse = {
 };
 
 /**
- * Correos a borrar de una vez desde la bandeja.
+ * Borrado múltiple de correos desde la bandeja de entrada.
  */
 export type MailsDelete = {
     ids: Array<(string)>;
@@ -135,7 +135,8 @@ export type PrivateQuestionCreate = {
 export type PrivateUserCreate = {
     email: string;
     password: string;
-    full_name: string;
+    first_name?: (string | null);
+    last_name?: (string | null);
 };
 
 export type QuestionBase = {
@@ -185,7 +186,8 @@ export type UserCreate = {
     email: string;
     is_active?: boolean;
     is_superuser?: boolean;
-    full_name?: (string | null);
+    first_name?: (string | null);
+    last_name?: (string | null);
     password: string;
 };
 
@@ -196,7 +198,8 @@ export type UserPublic = {
     email: string;
     is_active?: boolean;
     is_superuser?: boolean;
-    full_name?: (string | null);
+    first_name?: (string | null);
+    last_name?: (string | null);
     id: string;
     created_at?: (string | null);
 };
@@ -204,7 +207,8 @@ export type UserPublic = {
 export type UserRegister = {
     email: string;
     password: string;
-    full_name?: (string | null);
+    first_name?: (string | null);
+    last_name?: (string | null);
 };
 
 /**
@@ -218,12 +222,14 @@ export type UsersPublic = {
 export type UserUpdate = {
     is_active?: boolean;
     is_superuser?: boolean;
-    full_name?: (string | null);
+    first_name?: (string | null);
+    last_name?: (string | null);
     password?: (string | null);
 };
 
 export type UserUpdateMe = {
-    full_name?: (string | null);
+    first_name?: (string | null);
+    last_name?: (string | null);
 };
 
 export type ValidationError = {

@@ -75,7 +75,7 @@ interface TablePaginationProps {
   onPageChange: (pageIndex: number) => void
 }
 
-// Como en Gmail: el rango visible y las flechas, siempre presentes aunque solo haya una página
+// El rango visible y las flechas, siempre presentes aunque solo haya una página
 function TablePagination({
   pageIndex,
   rowCount,
@@ -198,7 +198,7 @@ export function DataTable<TData, TValue>({
                             ? "indeterminate"
                             : false
                       }
-                      // Como en Gmail: con algo seleccionado la casilla general deselecciona todo
+                      // Con algo seleccionado la casilla general deselecciona todo
                       onCheckedChange={() =>
                         hasSelection
                           ? clearSelection()

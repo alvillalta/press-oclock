@@ -16,7 +16,12 @@ OpenAPI.BASE = backendUrl
 export const createRandomUser = async () => {
   const password = randomPassword()
   const user = await PrivateService.createUser({
-    requestBody: { email: randomEmail(), password, full_name: "Test User" },
+    requestBody: {
+      email: randomEmail(),
+      password,
+      first_name: "Test",
+      last_name: "User",
+    },
   })
   return { ...user, password }
 }

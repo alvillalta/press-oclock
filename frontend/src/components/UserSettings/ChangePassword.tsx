@@ -29,7 +29,9 @@ const formSchema = z
       .string()
       .min(1, { message: "La contraseña es obligatoria" })
       .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
-    confirm_password: z.string().min(1, { message: "Confirma la contraseña" }),
+    confirm_password: z
+      .string()
+      .min(1, { message: "Confirma la nueva contraseña" }),
   })
   .refine((data) => data.new_password === data.confirm_password, {
     message: "Las contraseñas no coinciden",
@@ -83,7 +85,7 @@ const ChangePassword = () => {
             <FormField
               control={form.control}
               name="current_password"
-              render={({ field, fieldState }) => (
+              render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
                     <FormLabel>
@@ -96,15 +98,11 @@ const ChangePassword = () => {
                       to="/recover-password"
                       className="ml-auto text-sm underline-offset-4 hover:underline"
                     >
-                      ¿Olvidaste tu contraseña?
+                      ¿Has olvidado tu contraseña?
                     </RouterLink>
                   </div>
                   <FormControl>
-                    <PasswordInput
-                      aria-required={true}
-                      aria-invalid={fieldState.invalid}
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -116,7 +114,7 @@ const ChangePassword = () => {
             <FormField
               control={form.control}
               name="new_password"
-              render={({ field, fieldState }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>
                     Nueva contraseña{" "}
@@ -125,11 +123,7 @@ const ChangePassword = () => {
                     </span>
                   </FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      aria-required={true}
-                      aria-invalid={fieldState.invalid}
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -139,7 +133,7 @@ const ChangePassword = () => {
             <FormField
               control={form.control}
               name="confirm_password"
-              render={({ field, fieldState }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>
                     Confirmar nueva contraseña{" "}
@@ -148,11 +142,7 @@ const ChangePassword = () => {
                     </span>
                   </FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      aria-required={true}
-                      aria-invalid={fieldState.invalid}
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

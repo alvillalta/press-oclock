@@ -14,9 +14,8 @@ test("Superuser creates a new user", async ({ page }) => {
 
   // Las etiquetas llevan un "*" decorativo que getByLabel sí lee; getByRole usa el nombre accesible, sin él
   await page.getByRole("textbox", { name: "Email" }).fill(email)
-  await page
-    .getByRole("textbox", { name: "Nombre completo" })
-    .fill("Test User Admin")
+  await page.getByRole("textbox", { name: "Nombre", exact: true }).fill("Test")
+  await page.getByRole("textbox", { name: "Apellidos" }).fill("User Admin")
   // exact: sin él "Contraseña" también encontraría "Confirmar contraseña"
   await page
     .getByRole("textbox", { name: "Contraseña", exact: true })
@@ -42,7 +41,7 @@ test("Non-superuser is redirected from admin page to home", async ({
   await expect(page).toHaveURL("/")
   await expect(
     page.getByRole("heading", {
-      name: "Consulta lo que quieras sobre tus correos",
+      name: "Pregunta a tus correos",
     }),
   ).toBeVisible()
 })

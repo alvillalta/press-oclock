@@ -102,11 +102,12 @@ def test_update_user_without_password_preserves_existing_password(db: Session) -
         user_create=UserCreate(email=email, password=password),
     )
     existing_hash = user.hashed_password
-    user_update = UserUpdate(full_name="Updated name")
+    user_update = UserUpdate(first_name="Updated", last_name="Name")
 
     updated_user = crud.update_user(session=db, db_user=user, user_in=user_update)
 
-    assert updated_user.full_name == "Updated name"
+    assert updated_user.first_name == "Updated"
+    assert updated_user.last_name == "Name"
     assert updated_user.hashed_password == existing_hash
 
 

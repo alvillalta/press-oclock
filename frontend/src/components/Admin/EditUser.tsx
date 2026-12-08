@@ -33,9 +33,15 @@ import { handleError } from "@/utils"
 
 const formSchema = z
   .object({
-    full_name: z
+    first_name: z
       .string()
       .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+      .optional(),
+    last_name: z
+      .string()
+      .max(255, {
+        message: "Los apellidos no pueden superar los 255 caracteres",
+      })
       .optional(),
     password: z
       .string()
@@ -69,7 +75,8 @@ const EditUser = ({ user, triggerClassName, onSuccess }: EditUserProps) => {
     mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
-      full_name: user.full_name ?? undefined,
+      first_name: user.first_name ?? undefined,
+      last_name: user.last_name ?? undefined,
       is_superuser: user.is_superuser,
       is_active: user.is_active,
     },
@@ -124,10 +131,24 @@ const EditUser = ({ user, triggerClassName, onSuccess }: EditUserProps) => {
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
-                name="full_name"
+                name="first_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nombre completo</FormLabel>
+                    <FormLabel>Nombre</FormLabel>
+                    <FormControl>
+                      <Input type="text" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="last_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Apellidos</FormLabel>
                     <FormControl>
                       <Input type="text" {...field} />
                     </FormControl>

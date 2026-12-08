@@ -251,8 +251,7 @@ def test_update_user_me(client: TestClient, db: Session) -> None:
     headers = user_authentication_headers(
         client=client, email=user.email, password=password
     )
-    full_name = "Updated Name"
-    data = {"full_name": full_name}
+    data = {"first_name": "Updated", "last_name": "Name"}
     r = client.patch(
         f"{settings.API_STR}/users/me",
         headers=headers,
@@ -261,10 +260,38 @@ def test_update_user_me(client: TestClient, db: Session) -> None:
     assert r.status_code == 200
     updated_user = r.json()
     assert updated_user["email"] == user.email
-    assert updated_user["full_name"] == full_name
+    assert updated_user["first_name"] == "Updated"
+    assert updated_user["last_name"] == "Name"
 
     db.refresh(user)
-    assert user.full_name == full_name
+    assert user.first_name == "Updated"
+    assert user.last_name == "Name"
+
+
+def test_update_user_me_only_last_name_keeps_first_name(
+    client: TestClient, db: Session
+) -> None:
+    # Nombre y apellidos se guardan por separado: cambiar uno no debe borrar el otro
+    password = random_lower_string()
+    user_in = UserCreate(
+        email=random_email(), password=password, first_name="Ana", last_name="Ruiz"
+    )
+    user = crud.create_user(session=db, user_create=user_in)
+    headers = user_authentication_headers(
+        client=client, email=user.email, password=password
+    )
+    r = client.patch(
+        f"{settings.API_STR}/users/me",
+        headers=headers,
+        json={"last_name": "García"},
+    )
+    assert r.status_code == 200
+    assert r.json()["first_name"] == "Ana"
+    assert r.json()["last_name"] == "García"
+
+    db.refresh(user)
+    assert user.first_name == "Ana"
+    assert user.last_name == "García"
 
 
 def test_update_user_me_ignores_email(client: TestClient, db: Session) -> None:
@@ -354,8 +381,14 @@ def test_update_password_me_same_password_error(
 def test_register_user(client: TestClient, db: Session) -> None:
     email = random_email()
     password = random_lower_string()
-    full_name = random_lower_string()
-    data = {"email": email, "password": password, "full_name": full_name}
+    first_name = random_lower_string()
+    last_name = random_lower_string()
+    data = {
+        "email": email,
+        "password": password,
+        "first_name": first_name,
+        "last_name": last_name,
+    }
     r = client.post(
         f"{settings.API_STR}/users/signup",
         json=data,
@@ -363,24 +396,25 @@ def test_register_user(client: TestClient, db: Session) -> None:
     assert r.status_code == 200
     created_user = r.json()
     assert created_user["email"] == email
-    assert created_user["full_name"] == full_name
+    assert created_user["first_name"] == first_name
+    assert created_user["last_name"] == last_name
 
     user_query = select(User).where(User.email == email)
     user_db = db.exec(user_query).first()
     assert user_db
     assert user_db.email == email
-    assert user_db.full_name == full_name
+    assert user_db.first_name == first_name
+    assert user_db.last_name == last_name
     verified, _ = verify_password(password, user_db.hashed_password)
     assert verified
 
 
 def test_register_user_already_exists_error(client: TestClient) -> None:
     password = random_lower_string()
-    full_name = random_lower_string()
     data = {
         "email": settings.FIRST_SUPERUSER,
         "password": password,
-        "full_name": full_name,
+        "first_name": random_lower_string(),
     }
     r = client.post(
         f"{settings.API_STR}/users/signup",
@@ -398,7 +432,7 @@ def test_update_user(
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
 
-    data = {"full_name": "Updated_full_name"}
+    data = {"first_name": "Updated_first_name", "last_name": "Updated_last_name"}
     r = client.patch(
         f"{settings.API_STR}/users/{user.id}",
         headers=superuser_token_headers,
@@ -407,19 +441,21 @@ def test_update_user(
     assert r.status_code == 200
     updated_user = r.json()
 
-    assert updated_user["full_name"] == "Updated_full_name"
+    assert updated_user["first_name"] == "Updated_first_name"
+    assert updated_user["last_name"] == "Updated_last_name"
 
     user_query = select(User).where(User.email == username)
     user_db = db.exec(user_query).first()
     db.refresh(user_db)
     assert user_db
-    assert user_db.full_name == "Updated_full_name"
+    assert user_db.first_name == "Updated_first_name"
+    assert user_db.last_name == "Updated_last_name"
 
 
 def test_update_user_not_exists(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    data = {"full_name": "Updated_full_name"}
+    data = {"first_name": "Updated_first_name"}
     r = client.patch(
         f"{settings.API_STR}/users/{uuid.uuid4()}",
         headers=superuser_token_headers,

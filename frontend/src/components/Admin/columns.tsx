@@ -4,6 +4,7 @@ import type { UserPublic } from "@/client"
 import { rowActionClassName } from "@/components/Common/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+import { getFullName } from "@/utils"
 import DeleteUser from "./DeleteUser"
 import EditUser from "./EditUser"
 
@@ -13,10 +14,10 @@ export type UserTableData = UserPublic & {
 
 export const columns: ColumnDef<UserTableData>[] = [
   {
-    accessorKey: "full_name",
-    header: "Nombre completo",
+    id: "name",
+    header: "Nombre",
     cell: ({ row }) => {
-      const fullName = row.original.full_name
+      const fullName = getFullName(row.original)
       return (
         <div className="flex items-center gap-2">
           <span

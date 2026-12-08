@@ -46,7 +46,9 @@ test("Ask a question and open the cited mail", async ({ page }) => {
   )
   await logInUser(page, user.email, user.password)
 
-  await page.getByPlaceholder("Escribe tu pregunta").fill(question)
+  await page
+    .getByRole("textbox", { name: "Pregunta sobre tus correos" })
+    .fill(question)
   await page.keyboard.press("Enter")
 
   const citation = page.getByRole("button", {
@@ -104,7 +106,7 @@ test("Delete an open question from the sidebar", async ({ page }) => {
   await expect(recentQuestion).not.toBeVisible()
   await expect(
     page.getByRole("heading", {
-      name: "Consulta lo que quieras sobre tus correos",
+      name: "Pregunta a tus correos",
     }),
   ).toBeVisible()
 })

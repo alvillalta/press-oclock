@@ -150,15 +150,17 @@ function Dashboard() {
       {!hasSubmittedQuestion ? (
         <div className="flex min-h-[70vh] flex-col items-center justify-center">
           <h1 className="mb-6 text-center text-3xl font-normal tracking-tight">
-            Consulta lo que quieras sobre tus correos
+            Pregunta a tus correos
           </h1>
           <form onSubmit={handleSubmit} className="w-full max-w-2xl">
             <input
               type="text"
               value={questionInput}
               onChange={(event) => setQuestionInput(event.target.value)}
-              placeholder="Escribe tu pregunta"
-              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors focus-visible:border-primary"
+              placeholder="¿Qué quieres saber?"
+              // El placeholder desaparece al escribir y no basta como etiqueta para lectores de pantalla
+              aria-label="Pregunta sobre tus correos"
+              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary"
             />
           </form>
         </div>

@@ -7,7 +7,7 @@ test("Sign up and log in with the new account", async ({ page }) => {
   const email = randomEmail()
   const password = randomPassword()
 
-  await signUpNewUser(page, "Test User", email, password)
+  await signUpNewUser(page, "Test", "User", email, password)
   await logInUser(page, email, password)
 
   await expect(page.getByTestId("user-menu")).toContainText(email)
@@ -17,7 +17,8 @@ test("Sign up with existing email", async ({ page }) => {
   const user = await createRandomUser()
 
   await page.goto("/signup")
-  await page.getByLabel("Nombre completo").fill("Test User")
+  await page.getByLabel("Nombre", { exact: true }).fill("Test")
+  await page.getByLabel("Apellidos").fill("User")
   await page.getByLabel("Email").fill(user.email)
   // La etiqueta lleva un "*" que getByLabel lee, así que exact ya no sirve. Anclarla al inicio evita
   // coger también "Confirmar contraseña" y el botón "Mostrar contraseña"

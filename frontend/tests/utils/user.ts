@@ -2,13 +2,16 @@ import { expect, type Page } from "@playwright/test"
 
 export async function signUpNewUser(
   page: Page,
-  name: string,
+  firstName: string,
+  lastName: string,
   email: string,
   password: string,
 ) {
   await page.goto("/signup")
 
-  await page.getByLabel("Nombre completo").fill(name)
+  // exact: "Nombre" no debe coincidir con otras etiquetas que lo contengan
+  await page.getByLabel("Nombre", { exact: true }).fill(firstName)
+  await page.getByLabel("Apellidos").fill(lastName)
   await page.getByLabel("Email").fill(email)
   // La etiqueta lleva un "*" que getByLabel lee, así que exact ya no sirve. Anclarla al inicio evita
   // coger también "Confirmar contraseña" y el botón "Mostrar contraseña"
@@ -28,7 +31,7 @@ export async function logInUser(page: Page, email: string, password: string) {
   await page.waitForURL("/")
   await expect(
     page.getByRole("heading", {
-      name: "Consulta lo que quieras sobre tus correos",
+      name: "Pregunta a tus correos",
     }),
   ).toBeVisible()
 }

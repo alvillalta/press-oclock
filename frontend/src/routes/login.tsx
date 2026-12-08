@@ -93,7 +93,7 @@ function Login() {
                   <FormControl>
                     <Input type="email" aria-required={true} {...field} />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -114,18 +114,22 @@ function Login() {
                       to="/recover-password"
                       className="ml-auto text-sm underline-offset-4 hover:underline"
                     >
-                      ¿Olvidaste tu contraseña?
+                      ¿Has olvidado tu contraseña?
                     </RouterLink>
                   </div>
                   <FormControl>
                     <PasswordInput aria-required={true} {...field} />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
 
-            <LoadingButton type="submit" loading={loginMutation.isPending}>
+            <LoadingButton
+              type="submit"
+              className="w-full"
+              loading={loginMutation.isPending}
+            >
               Iniciar sesión
             </LoadingButton>
           </div>

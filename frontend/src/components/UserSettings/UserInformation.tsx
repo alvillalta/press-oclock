@@ -22,9 +22,13 @@ import { handleError } from "@/utils"
 import DeleteConfirmation from "./DeleteConfirmation"
 
 const formSchema = z.object({
-  full_name: z
+  first_name: z
     .string()
     .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+    .optional(),
+  last_name: z
+    .string()
+    .max(255, { message: "Los apellidos no pueden superar los 255 caracteres" })
     .optional(),
 })
 
@@ -41,7 +45,8 @@ const UserInformation = () => {
     mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
-      full_name: currentUser?.full_name ?? undefined,
+      first_name: currentUser?.first_name ?? undefined,
+      last_name: currentUser?.last_name ?? undefined,
     },
   })
 
@@ -63,7 +68,7 @@ const UserInformation = () => {
   })
 
   const onSubmit = (data: FormData) => {
-    mutation.mutate({ full_name: data.full_name })
+    mutation.mutate({ first_name: data.first_name, last_name: data.last_name })
   }
 
   const onCancel = () => {
@@ -89,14 +94,33 @@ const UserInformation = () => {
           <div className="grid gap-4">
             <FormField
               control={form.control}
-              name="full_name"
+              name="first_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombre completo</FormLabel>
+                  <FormLabel>Nombre</FormLabel>
                   <FormControl>
                     <Input
                       type="text"
                       placeholder="Sin nombre"
+                      disabled={!editMode}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="last_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Apellidos</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="text"
+                      placeholder="Sin apellidos"
                       disabled={!editMode}
                       {...field}
                     />

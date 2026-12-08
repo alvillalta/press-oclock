@@ -109,11 +109,13 @@ function RecoverPassword() {
           </div>
 
           <div className="text-center text-sm">
+            ¿Has recordado tu contraseña?{" "}
+            {/* Se llega desde el login o, con sesión, desde Ajustes: se vuelve al mismo sitio */}
             <RouterLink
               to={isLoggedIn() ? "/settings" : "/login"}
               className="underline underline-offset-4"
             >
-              {isLoggedIn() ? "Volver a Ajustes" : "Volver a Inicio de sesión"}
+              {isLoggedIn() ? "Vuelve a Ajustes" : "Inicia sesión"}
             </RouterLink>
           </div>
         </form>

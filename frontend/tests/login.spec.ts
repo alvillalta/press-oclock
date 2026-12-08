@@ -13,7 +13,7 @@ test("Log in with valid email and password", async ({ page }) => {
   await expect(page).toHaveURL("/")
   await expect(
     page.getByRole("heading", {
-      name: "Consulta lo que quieras sobre tus correos",
+      name: "Pregunta a tus correos",
     }),
   ).toBeVisible()
 })

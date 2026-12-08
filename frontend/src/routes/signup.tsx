@@ -23,10 +23,16 @@ import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 const formSchema = z
   .object({
     email: z.email({ message: "Email no válido" }),
-    full_name: z
+    first_name: z
       .string()
-      .min(1, { message: "El nombre completo es obligatorio" })
-      .max(255, { message: "El nombre no puede superar los 255 caracteres" }),
+      .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+      .optional(),
+    last_name: z
+      .string()
+      .max(255, {
+        message: "Los apellidos no pueden superar los 255 caracteres",
+      })
+      .optional(),
     password: z
       .string()
       .min(1, { message: "La contraseña es obligatoria" })
@@ -66,7 +72,8 @@ function SignUp() {
     criteriaMode: "all",
     defaultValues: {
       email: "",
-      full_name: "",
+      first_name: "",
+      last_name: "",
       password: "",
       confirm_password: "",
     },
@@ -94,17 +101,26 @@ function SignUp() {
           <div className="grid gap-4">
             <FormField
               control={form.control}
-              name="full_name"
+              name="first_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Nombre completo{" "}
-                    <span className="text-destructive" aria-hidden="true">
-                      *
-                    </span>
-                  </FormLabel>
+                  <FormLabel>Nombre</FormLabel>
                   <FormControl>
-                    <Input type="text" aria-required={true} {...field} />
+                    <Input type="text" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="last_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Apellidos</FormLabel>
+                  <FormControl>
+                    <Input type="text" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

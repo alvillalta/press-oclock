@@ -35,7 +35,9 @@ const formSchema = z
       .string()
       .min(1, { message: "La contraseña es obligatoria" })
       .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
-    confirm_password: z.string().min(1, { message: "Confirma la contraseña" }),
+    confirm_password: z
+      .string()
+      .min(1, { message: "Confirma la nueva contraseña" }),
   })
   .refine((data) => data.new_password === data.confirm_password, {
     message: "Las contraseñas no coinciden",
@@ -111,9 +113,14 @@ function ResetPassword() {
               name="new_password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nueva contraseña</FormLabel>
+                  <FormLabel>
+                    Nueva contraseña{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <PasswordInput placeholder="Nueva contraseña" {...field} />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -125,12 +132,14 @@ function ResetPassword() {
               name="confirm_password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Confirmar contraseña</FormLabel>
+                  <FormLabel>
+                    Confirmar nueva contraseña{" "}
+                    <span className="text-destructive" aria-hidden="true">
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <PasswordInput
-                      placeholder="Confirmar contraseña"
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -142,12 +151,12 @@ function ResetPassword() {
               className="w-full"
               loading={mutation.isPending}
             >
-              Restablecer contraseña
+              Continuar
             </LoadingButton>
           </div>
 
           <div className="text-center text-sm">
-            ¿Recuerdas tu contraseña?{" "}
+            ¿Has recordado tu contraseña?{" "}
             <RouterLink to="/login" className="underline underline-offset-4">
               Inicia sesión
             </RouterLink>

@@ -79,7 +79,7 @@ async def _read_upload(upload: UploadFile) -> tuple[bytes, int, bool]:
 def read_mails(
     session: SessionDep,
     current_user: CurrentUser,
-    skip: SkipParam = 0,  
+    skip: SkipParam = 0,
     limit: LimitParam = MAX_PAGE_SIZE,
 ) -> MailsPublic:
     """

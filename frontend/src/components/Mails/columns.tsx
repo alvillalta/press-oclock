@@ -4,7 +4,7 @@ import { Paperclip } from "lucide-react"
 import type { MailPublic } from "@/client"
 import { rowActionClassName } from "@/components/Common/DataTable"
 import { cn } from "@/lib/utils"
-import { formatDateTime } from "@/utils"
+import { formatMailListDate } from "@/utils"
 import DeleteMail from "./DeleteMail"
 
 export const columns: ColumnDef<MailPublic>[] = [
@@ -52,7 +52,7 @@ export const columns: ColumnDef<MailPublic>[] = [
     header: "Recibido",
     cell: ({ row }) => (
       <span className="text-muted-foreground">
-        {formatDateTime(row.original.received_at)}
+        {formatMailListDate(row.original.received_at)}
       </span>
     ),
   },
