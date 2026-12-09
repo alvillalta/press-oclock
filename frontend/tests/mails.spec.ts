@@ -14,7 +14,7 @@ test("Open a mail from the list", async ({ page }) => {
 
   await page.goto("/mails")
   const row = page.getByRole("row").filter({ hasText: "Factura de noviembre" })
-  await expect(row).toContainText(mail.sender)
+  await expect(row).toContainText("Remitente Prueba")
   await expect(row.getByLabel("Adjuntos")).toBeVisible()
 
   await row.click()
@@ -22,6 +22,9 @@ test("Open a mail from the list", async ({ page }) => {
   await expect(page).toHaveURL(`/mails/${mail.id}`)
   await expect(
     page.getByRole("heading", { name: "Factura de noviembre" }),
+  ).toBeVisible()
+  await expect(
+    page.getByText(`Remitente Prueba <${mail.sender_email}>`),
   ).toBeVisible()
   await expect(page.getByText("Adjunto la factura del mes.")).toBeVisible()
   await expect(page.getByText("factura.pdf")).toBeVisible()

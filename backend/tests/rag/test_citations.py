@@ -27,7 +27,7 @@ def test_citations_use_source_and_received_at_fields() -> None:
     mail = Mail(
         id=mail_id,
         subject="Subject",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=received_at,
         user_id=user_id,
         source_id=source_id,
@@ -91,7 +91,8 @@ def test_attachment_citations_include_parent_mail_and_file_metadata() -> None:
     mail = Mail(
         id=mail_id,
         subject="Subject",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
+        sender_name="Ana García",
         received_at=received_at,
         user_id=user_id,
         source_id=uuid4(),
@@ -125,7 +126,8 @@ def test_attachment_citations_include_parent_mail_and_file_metadata() -> None:
     assert citation["details"]["filename"] == "brief.pdf"
     assert citation["details"]["mime_type"] == "application/pdf"
     assert citation["details"]["subject"] == "Subject"
-    assert citation["details"]["sender"] == "sender@example.com"
+    assert citation["details"]["sender_email"] == "sender@example.com"
+    assert citation["details"]["sender_name"] == "Ana García"
     assert "storage_path" not in citation["details"]
 
 

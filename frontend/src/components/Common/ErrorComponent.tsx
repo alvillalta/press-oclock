@@ -2,16 +2,16 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { isLoggedIn } from "@/hooks/useAuth"
 
-// Mismos tamaños y espaciados que las pantallas de acceso (h1 de login) y los apartados de Ajustes
+// Título y texto con el mismo estilo que el estado vacío de Correos; se mantiene h1 porque es el título de la página
 const ErrorComponent = () => {
   // Sin sesión, el inicio redirigiría a login de todos modos: se enlaza directamente
   const loggedIn = isLoggedIn()
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Error</h1>
-        <p className="text-sm text-muted-foreground">
+      <div>
+        <h1 className="text-lg font-semibold">Error</h1>
+        <p className="text-muted-foreground">
           ¡Vaya! Algo ha salido mal. Inténtalo de nuevo.
         </p>
       </div>

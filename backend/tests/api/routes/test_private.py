@@ -38,7 +38,7 @@ def test_create_mail_with_attachment(client: TestClient, db: Session) -> None:
         f"{settings.API_STR}/private/mails/",
         json={
             "user_id": str(user.id),
-            "sender": "sender@example.com",
+            "sender_email": "sender@example.com",
             "subject": "Factura",
             "body": "Adjunto la factura.",
             "received_at": "2026-11-20T10:00:00Z",

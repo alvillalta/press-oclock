@@ -36,7 +36,8 @@ class MailTriageService:
     async def screen_mail(
         self,
         *,
-        sender: str,
+        sender_email: str,
+        sender_name: str | None,
         subject: str | None,
         body: str | None,
     ) -> MailTriageDecision:
@@ -44,7 +45,8 @@ class MailTriageService:
             return MailTriageDecision(status="review", reason="empty_body")
 
         mail_screen_state = {
-            "sender": sender,
+            "sender_email": sender_email,
+            "sender_name": sender_name,
             "subject": subject,
             "body": _bound_body(body),
         }

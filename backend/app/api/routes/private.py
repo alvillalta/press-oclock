@@ -37,7 +37,8 @@ class PrivateAttachmentCreate(BaseModel):
 
 class PrivateMailCreate(BaseModel):
     user_id: uuid.UUID
-    sender: EmailStr
+    sender_email: EmailStr
+    sender_name: str | None = None
     subject: str | None = None
     body: str | None = None
     received_at: datetime
@@ -79,7 +80,8 @@ def create_mail(mail_in: PrivateMailCreate, session: SessionDep) -> MailPublic:
         mail_in=MailCreate(
             # El external_id solo tiene que ser único por usuario: los tests e2e no lo usan
             external_id=uuid.uuid4().hex[:16],
-            sender=mail_in.sender,
+            sender_email=mail_in.sender_email,
+            sender_name=mail_in.sender_name,
             subject=mail_in.subject,
             body=mail_in.body,
             received_at=mail_in.received_at,

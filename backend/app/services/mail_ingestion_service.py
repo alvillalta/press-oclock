@@ -91,7 +91,8 @@ class MailIngestionService:
 
         # Primer filtro rápido para bloquear correos sin leer sus adjuntos
         triage_decision = await self.triage_service.screen_mail(
-            sender=mail_in.sender,
+            sender_email=mail_in.sender_email,
+            sender_name=mail_in.sender_name,
             subject=mail_in.subject,
             body=mail_in.body,
         )
@@ -421,7 +422,8 @@ class MailIngestionService:
             external_id = stage.external_id
             mail_in = MailCreate(
                 subject=stage.subject,
-                sender=stage.sender,
+                sender_email=stage.sender_email,
+                sender_name=stage.sender_name,
                 received_at=stage.received_at,
                 body=stage.body,
                 external_id=external_id,

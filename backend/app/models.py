@@ -133,7 +133,8 @@ class SourceCitation(SQLModel):
 # Esto también implica por qué los stages aparecen más adelante en este archivo dado que MailStagePublic sí muestra external_id (solo podría verlo el admin, no lo expone al usuario)
 class MailBase(SQLModel):
     subject: str | None = Field(default=None, max_length=255)
-    sender: EmailStr = Field(max_length=255)
+    sender_email: EmailStr = Field(max_length=255)
+    sender_name: str | None = Field(default=None, max_length=255)
     received_at: datetime = Field(sa_type=DATETIME_WITH_TIMEZONE)
 
 

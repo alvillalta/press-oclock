@@ -94,7 +94,8 @@ class FakeTriageService:
     async def screen_mail(
         self,
         *,
-        sender: str,
+        sender_email: str,
+        sender_name: str | None,
         subject: str | None,
         body: str | None,
     ) -> MailTriageDecision:

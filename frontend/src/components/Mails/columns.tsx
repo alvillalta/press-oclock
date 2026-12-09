@@ -9,7 +9,7 @@ import DeleteMail from "./DeleteMail"
 
 export const columns: ColumnDef<MailPublic>[] = [
   {
-    accessorKey: "sender",
+    accessorKey: "sender_email",
     // Se desplaza lo mismo que el hueco del clip para quedar alineado con el remitente
     header: () => <span className="pl-6">Remitente</span>,
     cell: ({ row }) => (
@@ -26,7 +26,10 @@ export const columns: ColumnDef<MailPublic>[] = [
             </span>
           )}
         </span>
-        <span className="font-medium">{row.original.sender}</span>
+        {/* Muestra el nombre si existe; el email queda visible al pasar el ratón */}
+        <span className="font-medium" title={row.original.sender_email}>
+          {row.original.sender_name || row.original.sender_email}
+        </span>
       </div>
     ),
   },

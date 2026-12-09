@@ -32,7 +32,7 @@ async def test_finalize_ingestion_rejects_pending_attachments(db: Session) -> No
     stage = MailStage(
         user_id=user.id,
         external_id="msg-pending-1",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=datetime.now(UTC),
         subject="Pending attachment",
         body="Body",
@@ -74,7 +74,7 @@ async def test_finalize_ingestion_is_idempotent_and_does_not_embed(
     stage = MailStage(
         user_id=user.id,
         external_id="msg-finalize-1",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=datetime.now(UTC),
         subject="Finalized",
         body="Body persisted without embeddings",
@@ -121,7 +121,7 @@ async def test_persistence_error_after_upload_is_not_retried_as_storage_failure(
     service = MailIngestionService(session=db, storage=storage)  # type: ignore[arg-type]
     mail_in = MailStageCreate(
         external_id="msg-persist-err",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=datetime.now(UTC),
         subject="Persist error",
         body=None,
@@ -222,7 +222,7 @@ class IngestTestService(MailIngestionService):
 def _mail_in() -> MailStageCreate:
     return MailStageCreate(
         external_id="external-id",
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=datetime.now(UTC),
         subject="Subject",
         body="A substantive message body.",

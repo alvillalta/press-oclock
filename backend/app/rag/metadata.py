@@ -26,7 +26,8 @@ def _load_mail_details(
         mail.source_id: {
             "mail_id": mail.id,
             "subject": mail.subject,
-            "sender": str(mail.sender),
+            "sender_name": mail.sender_name,
+            "sender_email": str(mail.sender_email),
             "received_at": mail.received_at,
         }
         for mail in mails
@@ -50,7 +51,8 @@ def _load_attachment_details(
             "mime_type": attachment.mime_type,
             # Abajo las propiedades de Mail que se incluyen dentro de la instancia de attachment a devolver al LLM o para pintar en frontend
             "subject": mail.subject,
-            "sender": str(mail.sender),
+            "sender_name": mail.sender_name,
+            "sender_email": str(mail.sender_email),
             "received_at": mail.received_at,
         }
         for attachment, mail in attachments

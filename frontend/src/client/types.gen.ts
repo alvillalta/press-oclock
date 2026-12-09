@@ -21,7 +21,7 @@ export type AttachmentSignedUrl = {
 
 export type Body_ingestMail = {
     /**
-     * JSON con los metadatos del correo, validado como MailStageCreate: external_id, sender, received_at, subject y body.
+     * JSON con los metadatos del correo, validado como MailStageCreate: external_id, sender_email, sender_name, received_at, subject y body.
      */
     mail: string;
     /**
@@ -49,7 +49,8 @@ export type HTTPValidationError = {
  */
 export type MailPublic = {
     subject?: (string | null);
-    sender: string;
+    sender_email: string;
+    sender_name?: (string | null);
     received_at: string;
     id: string;
     user_id: string;
@@ -63,7 +64,8 @@ export type MailPublic = {
  */
 export type MailResponse = {
     subject?: (string | null);
-    sender: string;
+    sender_email: string;
+    sender_name?: (string | null);
     received_at: string;
     id: string;
     user_id: string;
@@ -118,7 +120,8 @@ export type PrivateAttachmentCreate = {
 
 export type PrivateMailCreate = {
     user_id: string;
-    sender: string;
+    sender_email: string;
+    sender_name?: (string | null);
     subject?: (string | null);
     body?: (string | null);
     received_at: string;

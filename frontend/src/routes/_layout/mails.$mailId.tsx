@@ -34,7 +34,11 @@ function MailDetailPage() {
       </h1>
 
       <div className="mt-4 flex items-start justify-between gap-4 border-b border-border pb-4 text-sm text-muted-foreground">
-        <p className="min-w-0 truncate">{mail.sender}</p>
+        <p className="min-w-0 truncate">
+          {mail.sender_name
+            ? `${mail.sender_name} <${mail.sender_email}>`
+            : mail.sender_email}
+        </p>
         <p className="shrink-0 text-right">
           {formatDateTime(mail.received_at)}
         </p>

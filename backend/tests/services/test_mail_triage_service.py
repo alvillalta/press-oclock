@@ -65,7 +65,7 @@ async def test_mail_triage_service_skips_jev_for_an_empty_body() -> None:
     service = MailTriageService(client=client)  # type: ignore[arg-type]
 
     decision = await service.screen_mail(
-        sender="sender@example.com", subject="Subject", body=" "
+        sender_email="sender@example.com", sender_name=None, subject="Subject", body=" "
     )
 
     assert decision.status == "review"
@@ -80,7 +80,8 @@ async def test_mail_triage_service_fails_open_when_jev_fails() -> None:
     service = MailTriageService(client=client)  # type: ignore[arg-type]
 
     decision = await service.screen_mail(
-        sender="sender@example.com",
+        sender_email="sender@example.com",
+        sender_name=None,
         subject="Subject",
         body="A substantive message body.",
     )

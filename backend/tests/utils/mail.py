@@ -22,7 +22,7 @@ def create_random_mail(
 
     mail_in = MailCreate(
         subject=random_lower_string(),
-        sender=random_email(),
+        sender_email=random_email(),
         received_at=datetime.now(UTC),
         body=body,
         external_id=random_lower_string()[:16],

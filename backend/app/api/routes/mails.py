@@ -123,7 +123,7 @@ async def ingest_mail(
         ...,
         description=(
             "JSON con los metadatos del correo, validado como MailStageCreate: "
-            "external_id, sender, received_at, subject y body."
+            "external_id, sender_email, sender_name, received_at, subject y body."
         ),
     ),
     attachment_external_ids: str = Form(

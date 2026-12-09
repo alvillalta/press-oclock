@@ -140,7 +140,7 @@ async def test_expired_mail_stage_removes_staged_object(db: Session) -> None:
     stage = MailStage(
         external_id=f"exp-{uuid.uuid4().hex[:12]}",
         user_id=user.id,
-        sender="sender@example.com",
+        sender_email="sender@example.com",
         received_at=datetime.now(UTC),
         status="receiving",
         created_at=datetime.now(UTC) - timedelta(days=2),

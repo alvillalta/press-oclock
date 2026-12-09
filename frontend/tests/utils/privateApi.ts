@@ -40,7 +40,8 @@ export const createMail = async ({
   return await PrivateService.createMail({
     requestBody: {
       user_id: userId,
-      sender: "remitente@example.com",
+      sender_email: "remitente@example.com",
+      sender_name: "Remitente Prueba",
       subject,
       body,
       received_at: new Date().toISOString(),

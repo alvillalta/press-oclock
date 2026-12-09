@@ -53,7 +53,7 @@ export const Body_ingestMailSchema = {
         mail: {
             type: 'string',
             title: 'Mail',
-            description: 'JSON con los metadatos del correo, validado como MailStageCreate: external_id, sender, received_at, subject y body.'
+            description: 'JSON con los metadatos del correo, validado como MailStageCreate: external_id, sender_email, sender_name, received_at, subject y body.'
         },
         attachment_external_ids: {
             type: 'string',
@@ -161,11 +161,23 @@ export const MailPublicSchema = {
             ],
             title: 'Subject'
         },
-        sender: {
+        sender_email: {
             type: 'string',
             maxLength: 255,
             format: 'email',
-            title: 'Sender'
+            title: 'Sender Email'
+        },
+        sender_name: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 255
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sender Name'
         },
         received_at: {
             type: 'string',
@@ -199,7 +211,7 @@ export const MailPublicSchema = {
         }
     },
     type: 'object',
-    required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
+    required: ['sender_email', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
     title: 'MailPublic',
     description: 'Propiedades a devolver vía API para la unidad de lista de correos.'
 } as const;
@@ -218,11 +230,23 @@ export const MailResponseSchema = {
             ],
             title: 'Subject'
         },
-        sender: {
+        sender_email: {
             type: 'string',
             maxLength: 255,
             format: 'email',
-            title: 'Sender'
+            title: 'Sender Email'
+        },
+        sender_name: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 255
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sender Name'
         },
         received_at: {
             type: 'string',
@@ -274,7 +298,7 @@ export const MailResponseSchema = {
         }
     },
     type: 'object',
-    required: ['sender', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
+    required: ['sender_email', 'received_at', 'id', 'user_id', 'source_id', 'created_at'],
     title: 'MailResponse',
     description: 'Propiedades a devolver vía API para la vista de un correo individual.'
 } as const;
@@ -417,10 +441,21 @@ export const PrivateMailCreateSchema = {
             format: 'uuid',
             title: 'User Id'
         },
-        sender: {
+        sender_email: {
             type: 'string',
             format: 'email',
-            title: 'Sender'
+            title: 'Sender Email'
+        },
+        sender_name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sender Name'
         },
         subject: {
             anyOf: [
@@ -459,7 +494,7 @@ export const PrivateMailCreateSchema = {
         }
     },
     type: 'object',
-    required: ['user_id', 'sender', 'received_at'],
+    required: ['user_id', 'sender_email', 'received_at'],
     title: 'PrivateMailCreate'
 } as const;
 

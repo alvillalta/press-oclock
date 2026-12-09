@@ -96,6 +96,7 @@ def _ingest(
     external_id: str,
     *,
     body: str | None = None,
+    sender_name: str | None = None,
     attachment_external_ids: Sequence[str] = (),
     files: Sequence[tuple[str, bytes, str]] = (),
 ) -> Response:
@@ -104,13 +105,16 @@ def _ingest(
     files son tuplas (nombre, contenido, mime_type). Los ids y los ficheros van por separado
     para poder probar peticiones en las que no coinciden.
     """
-    mail = {
+    mail: dict[str, Any] = {
         "external_id": external_id,
-        "sender": "sender@example.com",
+        "sender_email": "sender@example.com",
         "received_at": INGEST_RECEIVED_AT,
         "subject": "Test mail",
         "body": body,
     }
+    # Solo se envía si se indica, para probar también que es opcional
+    if sender_name is not None:
+        mail["sender_name"] = sender_name
     return client.post(
         f"{settings.API_STR}/mails/ingest-mail",
         headers={"X-API-Key": settings.MAKE_API_KEY},
@@ -479,6 +483,20 @@ def test_ingest_mail_creates_source_and_chunks(
     chunks = db.exec(select(Chunk).where(Chunk.source_id == source.id)).all()
     assert len(chunks) == 1
     assert chunks[0].content == body
+
+
+@pytest.mark.usefixtures("webhook_user", "fake_embeddings")
+@pytest.mark.parametrize("sender_name", ["Ana García", None])
+def test_ingest_mail_stores_sender_name_and_email(
+    client: TestClient, db: Session, sender_name: str | None
+) -> None:
+    response = _ingest(client, "msg-sender-1", body="Body.", sender_name=sender_name)
+
+    assert response.status_code == 200
+    mail = db.get(Mail, uuid.UUID(response.json()["mail_id"]))
+    assert mail is not None
+    assert mail.sender_email == "sender@example.com"
+    assert mail.sender_name == sender_name
 
 
 @pytest.mark.usefixtures("webhook_user")
