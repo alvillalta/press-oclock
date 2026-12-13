@@ -284,7 +284,7 @@ async def test_agent_search_builds_citations_from_user_evidence(
     assert "La rueda de prensa del primer usuario fue el martes." in response.answer
     assert len(response.citations) == 1
     assert response.citations[0].source_id == first_mail.source_id
-    assert response.citations[0].details["mail_id"] == first_mail.id
+    assert response.citations[0].details.mail_id == first_mail.id
     assert all(
         citation.source_id != second_mail.source_id for citation in response.citations
     )

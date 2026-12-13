@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Any, Optional, TypedDict
+from typing import Annotated, Any, Literal, Optional, TypedDict
 
 from pgvector.sqlalchemy import Vector
 from pydantic import EmailStr, StringConstraints
@@ -115,17 +115,45 @@ class Source(SQLModel, table=True):
     chunks: list["Chunk"] = Relationship(back_populates="source", cascade_delete=True)
 
 
-class SourceCitation(SQLModel):
+class CitationBase(SQLModel):
     """Propiedades a devolver vía API para la citación de fuentes en la respuesta a la pregunta de un usuario."""
-
     source_id: uuid.UUID
-    origin: str
     content: str = Field(
         min_length=1,
         max_length=800,
     )
-    # Este diccionario se deja indicado porque es variable según mail, attachment, etc.
-    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class MailCitationDetails(SQLModel):
+    mail_id: uuid.UUID
+    subject: str | None
+    sender_name: str | None
+    sender_email: str
+    received_at: datetime
+
+
+class AttachmentCitationDetails(SQLModel):
+    # Un adjunto se abre desde su correo, así que la cita también lleva a él
+    mail_id: uuid.UUID
+    attachment_id: uuid.UUID
+    filename: str
+    mime_type: str
+    received_at: datetime
+
+
+class MailCitation(CitationBase):
+    origin: Literal["mail"]
+    details: MailCitationDetails
+
+
+class AttachmentCitation(CitationBase):
+    origin: Literal["attachment"]
+    details: AttachmentCitationDetails
+
+#  Annotated permite añadir un discriminador para que Pydantic pueda deserializar la cita directamente según su origen
+SourceCitation = Annotated[
+    MailCitation | AttachmentCitation, Field(discriminator="origin")
+]
 
 
 # MAIL
@@ -197,7 +225,7 @@ class AttachmentPublic(SQLModel):
     id: uuid.UUID
     filename: str
     mime_type: str
-    extraction_status: str
+    extraction_status: Literal["pending", "completed", "failed", "empty"]
     created_at: datetime
 
 

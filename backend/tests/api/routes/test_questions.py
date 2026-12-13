@@ -115,19 +115,22 @@ def test_read_question_returns_typed_citations(
     normal_user_token_headers: dict[str, str],
     db: Session,
 ) -> None:
-    source_id = uuid.uuid4()
-    mail_id = uuid.uuid4()
+    citation = {
+        "source_id": str(uuid.uuid4()),
+        "origin": "mail",
+        "content": "Invoice attached.",
+        "details": {
+            "mail_id": str(uuid.uuid4()),
+            "subject": "Invoice",
+            "sender_name": "Ana García",
+            "sender_email": "ana@example.com",
+            "received_at": "2026-11-20T10:00:00Z",
+        },
+    }
     question = Question(
         question="What is in my inbox?",
         answer="There is an invoice.",
-        citations=[
-            {
-                "source_id": str(source_id),
-                "origin": "mail",
-                "content": "Invoice attached.",
-                "details": {"mail_id": str(mail_id), "subject": "Invoice"},
-            }
-        ],
+        citations=[citation],
         user_id=get_normal_user(db).id,
     )
     db.add(question)
@@ -140,14 +143,7 @@ def test_read_question_returns_typed_citations(
     )
 
     assert response.status_code == 200
-    assert response.json()["citations"] == [
-        {
-            "source_id": str(source_id),
-            "origin": "mail",
-            "content": "Invoice attached.",
-            "details": {"mail_id": str(mail_id), "subject": "Invoice"},
-        }
-    ]
+    assert response.json()["citations"] == [citation]
 
 
 def test_delete_question_not_found(

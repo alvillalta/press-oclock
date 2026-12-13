@@ -4,6 +4,7 @@ import { Download, Eye, Paperclip } from "lucide-react"
 import { useState } from "react"
 
 import { type AttachmentPublic, MailsService } from "@/client"
+import { FileTypeIcon } from "@/components/Common/FileTypeIcon"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime, handleError } from "@/utils"
@@ -142,18 +143,13 @@ function AttachmentCard({
     <div className="rounded-lg border border-border bg-background px-4 py-3">
       <div className="flex min-w-0 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Paperclip className="size-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <p
-              className="truncate text-sm font-medium"
-              title={attachment.filename}
-            >
-              {attachment.filename}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {attachment.mime_type}
-            </p>
-          </div>
+          <FileTypeIcon mimeType={attachment.mime_type} />
+          <p
+            className="min-w-0 truncate text-sm font-medium"
+            title={attachment.filename}
+          >
+            {attachment.filename}
+          </p>
         </div>
         <Button
           type="button"

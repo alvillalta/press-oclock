@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
 import { MailsService, QuestionsService } from "@/client"
+import { CitationRow } from "@/components/Questions/CitationRow"
 
 const dashboardSearchSchema = z.object({
   questionId: z.string().optional().catch(undefined),
@@ -86,10 +87,6 @@ function Dashboard() {
   }
 
   const handleSourceClick = async (mailId: string) => {
-    if (!mailId) {
-      return
-    }
-
     await queryClient.fetchQuery({
       queryKey: ["mail", mailId],
       queryFn: () => MailsService.readMail({ id: mailId }),
@@ -189,43 +186,14 @@ function Dashboard() {
 
               {visibleCitations.length > 0 && (
                 <div className="rounded-2xl border border-border bg-muted/40 p-4">
-                  <div className="space-y-4">
-                    {visibleCitations.map((source, index) => (
-                      <button
-                        type="button"
-                        key={`${source.source_id}-${index}`}
-                        disabled={
-                          !["mail", "attachment"].includes(source.origin)
-                        }
-                        onClick={() => {
-                          if (
-                            source.origin === "mail" ||
-                            source.origin === "attachment"
-                          ) {
-                            void handleSourceClick(
-                              String(source.details?.mail_id ?? ""),
-                            )
-                          }
-                        }}
-                        className="w-full rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-muted/40"
-                      >
-                        <p className="text-sm leading-relaxed text-foreground sm:text-base">
-                          {source.content}
-                        </p>
-                        <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                          <p>origen: {source.origin || "-"}</p>
-                          {Object.entries(source.details ?? {})
-                            .filter(
-                              ([key]) =>
-                                key !== "mail_id" && key !== "attachment_id",
-                            )
-                            .map(([key, value]) => (
-                              <p key={key}>
-                                {key.replace(/_/g, " ")}: {String(value ?? "-")}
-                              </p>
-                            ))}
-                        </div>
-                      </button>
+                  <div className="space-y-2">
+                    {visibleCitations.map((citation, index) => (
+                      <CitationRow
+                        // Un mismo correo puede citarse con varios fragmentos
+                        key={`${citation.source_id}-${index}`}
+                        citation={citation}
+                        onOpenMail={(mailId) => void handleSourceClick(mailId)}
+                      />
                     ))}
                   </div>
                 </div>

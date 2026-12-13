@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -70,31 +71,74 @@ def test_create_mail_with_attachment(client: TestClient, db: Session) -> None:
     assert attachment_source.user_id == user.id
 
 
-def test_create_question_with_citations(client: TestClient, db: Session) -> None:
-    user = create_random_user(db)
-    citation = {
-        "source_id": str(uuid.uuid4()),
-        "origin": "mail",
-        "content": "Adjunto la factura.",
-        "details": {"mail_id": str(uuid.uuid4())},
-    }
+MAIL_ID = str(uuid.uuid4())
+RECEIVED_AT = "2026-11-20T10:00:00Z"
 
-    r = client.post(
+MAIL_CITATION: dict[str, object] = {
+    "source_id": str(uuid.uuid4()),
+    "origin": "mail",
+    "content": "Adjunto la factura.",
+    "details": {
+        "mail_id": MAIL_ID,
+        "subject": "Factura",
+        "sender_name": None,
+        "sender_email": "sender@example.com",
+        "received_at": RECEIVED_AT,
+    },
+}
+
+ATTACHMENT_CITATION: dict[str, object] = {
+    "source_id": str(uuid.uuid4()),
+    "origin": "attachment",
+    "content": "Importe total: 120 €",
+    "details": {
+        "mail_id": MAIL_ID,
+        "attachment_id": str(uuid.uuid4()),
+        "filename": "factura.pdf",
+        "mime_type": "application/pdf",
+        "received_at": RECEIVED_AT,
+    },
+}
+
+
+def post_question(
+    client: TestClient, user_id: uuid.UUID, citations: list[dict[str, object]]
+) -> Response:
+    return client.post(
         f"{settings.API_STR}/private/questions/",
         json={
-            "user_id": str(user.id),
+            "user_id": str(user_id),
             "question": "¿Qué facturas tengo?",
             "answer": "Una factura.",
-            "citations": [citation],
+            "citations": citations,
         },
     )
 
+
+def test_create_question_with_citations(client: TestClient, db: Session) -> None:
+    user = create_random_user(db)
+    citations = [MAIL_CITATION, ATTACHMENT_CITATION]
+
+    r = post_question(client, user.id, citations)
+
     assert r.status_code == 200
     data = r.json()
-    assert data["citations"] == [citation]
+    assert data["citations"] == citations
 
     db.expire_all()
     question = db.get(Question, uuid.UUID(data["id"]))
     assert question
     assert question.user_id == user.id
-    assert question.citations == [citation]
+    assert question.citations == citations
+
+
+def test_create_question_rejects_citation_without_its_origin_details(
+    client: TestClient, db: Session
+) -> None:
+    user = create_random_user(db)
+    # Los details de un correo no valen para una cita de adjunto: le falta attachment_id, filename...
+    citation = {**MAIL_CITATION, "origin": "attachment"}
+
+    r = post_question(client, user.id, [citation])
+
+    assert r.status_code == 422

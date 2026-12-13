@@ -14,6 +14,7 @@ test("Ask a question and open the cited mail", async ({ page }) => {
     userId: user.id,
     subject: "Pedido enviado",
     body: "Tu pedido llegará el lunes.",
+    attachments: [{ filename: "albaran.pdf", mime_type: "application/pdf" }],
   })
   const question = "¿Cuándo llega mi pedido?"
   const answer: QuestionPublic = {
@@ -27,7 +28,26 @@ test("Ask a question and open the cited mail", async ({ page }) => {
         source_id: mail.source_id,
         origin: "mail",
         content: "Tu pedido llegará el lunes.",
-        details: { mail_id: mail.id, subject: mail.subject },
+        details: {
+          mail_id: mail.id,
+          subject: mail.subject ?? null,
+          sender_name: mail.sender_name ?? null,
+          sender_email: mail.sender_email,
+          received_at: mail.received_at,
+        },
+      },
+      {
+        // El fragmento y los ids del adjunto no se consultan: la fila solo lleva al correo
+        source_id: crypto.randomUUID(),
+        origin: "attachment",
+        content: "Entrega prevista: lunes.",
+        details: {
+          mail_id: mail.id,
+          attachment_id: crypto.randomUUID(),
+          filename: "albaran.pdf",
+          mime_type: "application/pdf",
+          received_at: mail.received_at,
+        },
       },
     ],
   }
@@ -51,13 +71,25 @@ test("Ask a question and open the cited mail", async ({ page }) => {
     .fill(question)
   await page.keyboard.press("Enter")
 
-  const citation = page.getByRole("button", {
+  const mailCitation = page.getByRole("button", {
     name: /Tu pedido llegará el lunes/,
   })
-  await expect(citation).toBeVisible()
+  await expect(mailCitation.getByLabel("Correo")).toBeVisible()
+  await expect(mailCitation).toContainText("Remitente Prueba")
+  await expect(mailCitation).toContainText("Pedido enviado")
   // La pregunta viaja en el cuerpo y no en la URL, que queda en los logs de acceso
   expect(sentBody).toEqual({ question } satisfies QuestionBase)
-  await citation.click()
+
+  // La cita de un adjunto muestra el fichero y también lleva al correo
+  const attachmentCitation = page.getByRole("button", {
+    name: /Entrega prevista: lunes/,
+  })
+  await expect(attachmentCitation).toContainText("albaran.pdf")
+  // Dos iconos: el origen (adjunto) y el tipo de archivo, que sustituye al texto del mime_type
+  await expect(attachmentCitation.getByLabel("Adjunto")).toBeVisible()
+  await expect(attachmentCitation.getByLabel("PDF")).toBeVisible()
+  await expect(attachmentCitation).not.toContainText("application/pdf")
+  await attachmentCitation.click()
 
   await expect(page).toHaveURL(`/mails/${mail.id}`)
   await expect(

@@ -9,7 +9,7 @@ from app.models import Attachment, AugmentedChunksGroup, Mail
 
 logger = get_logger(__name__)
 
-# Hacer TypedDict por cada fuente añadiría complejidad innecesaria
+# type es la nueva manera de referirse a los TypeAlias desde Python 3.12 
 type SourceDetails = dict[str, Any]
 # Callable define la firma para llamar a las funciones encargadas de los metadatos según origin
 type SourceDetailsLoader = Callable[[Session, list[UUID]], dict[UUID, SourceDetails]]
@@ -49,7 +49,7 @@ def _load_attachment_details(
             "attachment_id": attachment.id,
             "filename": attachment.filename,
             "mime_type": attachment.mime_type,
-            # Abajo las propiedades de Mail que se incluyen dentro de la instancia de attachment a devolver al LLM o para pintar en frontend
+            # Abajo las propiedades de Mail que se incluyen dentro de la instancia de attachment para la interpretación del LLM
             "subject": mail.subject,
             "sender_name": mail.sender_name,
             "sender_email": str(mail.sender_email),

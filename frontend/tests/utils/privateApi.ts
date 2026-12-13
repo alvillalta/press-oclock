@@ -1,9 +1,10 @@
 // PrivateService solo existe si el cliente se genera con ENVIRONMENT=local (ver frontend/README.md)
 import {
+  type AttachmentCitation,
+  type MailCitation,
   OpenAPI,
   type PrivateAttachmentCreate,
   PrivateService,
-  type SourceCitation,
 } from "../../src/client"
 import { backendUrl } from "../config.ts"
 import { randomEmail, randomPassword } from "./random.ts"
@@ -59,7 +60,7 @@ export const createQuestion = async ({
   userId: string
   question: string
   answer: string
-  citations?: SourceCitation[]
+  citations?: (MailCitation | AttachmentCitation)[]
 }) => {
   return await PrivateService.createQuestion({
     requestBody: { user_id: userId, question, answer, citations },
