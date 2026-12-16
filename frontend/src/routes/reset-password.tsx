@@ -115,7 +115,7 @@ function ResetPassword() {
                 <FormItem>
                   <FormLabel>
                     Nueva contraseña{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
@@ -134,7 +134,7 @@ function ResetPassword() {
                 <FormItem>
                   <FormLabel>
                     Confirmar nueva contraseña{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>

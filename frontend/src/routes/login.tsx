@@ -86,7 +86,7 @@ function Login() {
                 <FormItem>
                   <FormLabel>
                     Email{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
@@ -106,7 +106,10 @@ function Login() {
                   <div className="flex items-center">
                     <FormLabel>
                       Contraseña{" "}
-                      <span className="text-destructive" aria-hidden="true">
+                      <span
+                        className="text-muted-foreground"
+                        aria-hidden="true"
+                      >
                         *
                       </span>
                     </FormLabel>

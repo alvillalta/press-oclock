@@ -87,7 +87,7 @@ function RecoverPassword() {
                 <FormItem>
                   <FormLabel>
                     Email{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>

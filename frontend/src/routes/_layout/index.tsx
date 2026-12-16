@@ -157,7 +157,7 @@ function Dashboard() {
               placeholder="¿Qué quieres saber?"
               // El placeholder desaparece al escribir y no basta como etiqueta para lectores de pantalla
               aria-label="Pregunta sobre tus correos"
-              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary"
+              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
             />
           </form>
         </div>
@@ -175,7 +175,7 @@ function Dashboard() {
               <span className="inline-block w-8">{processingDots}</span>
             </div>
           ) : mutation.isError || selectedQuestion.isError ? (
-            <div className="max-w-3xl text-left text-sm text-destructive">
+            <div className="max-w-3xl text-left text-sm text-destructive-text">
               No se pudo procesar la pregunta. Intenta de nuevo.
             </div>
           ) : displayedQuestion ? (

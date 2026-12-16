@@ -27,6 +27,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          "--success-bg": "var(--success-surface)",
+          "--success-border": "var(--success)",
+          "--success-text": "var(--success-ink)",
+          "--error-bg": "var(--destructive-surface)",
+          "--error-border": "var(--destructive)",
+          "--error-text": "var(--destructive-text)",
         } as React.CSSProperties
       }
       {...props}

@@ -171,7 +171,7 @@ function AttachmentCard({
           {previewText.isLoading ? (
             <p className="text-sm text-muted-foreground">Cargando texto…</p>
           ) : previewText.isError ? (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-destructive-text">
               No se pudo cargar el fichero.
             </p>
           ) : (

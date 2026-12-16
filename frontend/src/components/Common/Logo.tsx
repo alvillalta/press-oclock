@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router"
 
 import { cn } from "@/lib/utils"
-import pressOclockLogo from "/assets/images/press-oclock.png"
+import pressOclockImagotipo from "/assets/images/pressoclock-imagotipo.svg"
+import pressOclockIsotipo from "/assets/images/pressoclock-isotipo.svg"
+import pressOclockLogotipo from "/assets/images/pressoclock-logotipo.svg"
 
 interface LogoProps {
   variant?: "full" | "icon" | "responsive"
@@ -14,17 +16,18 @@ export function Logo({
   className,
   asLink = true,
 }: LogoProps) {
-  const fullLogo = pressOclockLogo
-  const iconLogo = pressOclockLogo
+  const fullLogo = pressOclockImagotipo
+  const iconLogo = pressOclockIsotipo
 
   const content =
     variant === "responsive" ? (
       <>
+        {/* En la sidebar solo cabe a 24px de alto: el texto del imagotipo quedaría ilegible */}
         <img
-          src={fullLogo}
+          src={pressOclockLogotipo}
           alt="Press O'Clock"
           className={cn(
-            "h-6 w-auto group-data-[collapsible=icon]:hidden",
+            "h-3 w-auto group-data-[collapsible=icon]:hidden",
             className,
           )}
         />

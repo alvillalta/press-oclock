@@ -134,7 +134,7 @@ function SignUp() {
                 <FormItem>
                   <FormLabel>
                     Email{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
@@ -153,7 +153,7 @@ function SignUp() {
                 <FormItem>
                   <FormLabel>
                     Contraseña{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
@@ -172,7 +172,7 @@ function SignUp() {
                 <FormItem>
                   <FormLabel>
                     Confirmar contraseña{" "}
-                    <span className="text-destructive" aria-hidden="true">
+                    <span className="text-muted-foreground" aria-hidden="true">
                       *
                     </span>
                   </FormLabel>
