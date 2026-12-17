@@ -56,7 +56,7 @@ const DeleteUser = ({ id, triggerClassName, onSuccess }: DeleteUserProps) => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="ghost-destructive"
           size="icon"
           className={triggerClassName}
           aria-label="Eliminar usuario"

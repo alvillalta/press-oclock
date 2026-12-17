@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/form"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
-import { Separator } from "@/components/ui/separator"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -68,59 +67,17 @@ const ChangePassword = () => {
   }
 
   return (
-    <div className="max-w-md">
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-6"
-        >
-          <div className="flex flex-col gap-2">
-            <h3 className="text-lg font-medium">Cambiar contraseña</h3>
-            <p className="text-sm text-muted-foreground">
-              Introduce tu contraseña actual para continuar.
-            </p>
-          </div>
-
-          <div className="grid gap-4">
-            <FormField
-              control={form.control}
-              name="current_password"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center">
-                    <FormLabel>
-                      Contraseña actual
-                      <span
-                        className="-ml-1.5 text-muted-foreground"
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
-                    </FormLabel>
-                    <RouterLink
-                      to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
-                    >
-                      ¿Has olvidado tu contraseña?
-                    </RouterLink>
-                  </div>
-                  <FormControl>
-                    <PasswordInput aria-required={true} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Separator />
-
-            <FormField
-              control={form.control}
-              name="new_password"
-              render={({ field }) => (
-                <FormItem>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="grid gap-4">
+          <FormField
+            control={form.control}
+            name="current_password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center">
                   <FormLabel>
-                    Nueva contraseña
+                    Contraseña actual
                     <span
                       className="-ml-1.5 text-muted-foreground"
                       aria-hidden="true"
@@ -128,45 +85,73 @@ const ChangePassword = () => {
                       *
                     </span>
                   </FormLabel>
-                  <FormControl>
-                    <PasswordInput aria-required={true} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <RouterLink
+                    to="/recover-password"
+                    className="ml-auto text-sm underline-offset-4 hover:underline"
+                  >
+                    ¿Has olvidado tu contraseña?
+                  </RouterLink>
+                </div>
+                <FormControl>
+                  <PasswordInput aria-required={true} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              control={form.control}
-              name="confirm_password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Confirmar nueva contraseña
-                    <span
-                      className="-ml-1.5 text-muted-foreground"
-                      aria-hidden="true"
-                    >
-                      *
-                    </span>
-                  </FormLabel>
-                  <FormControl>
-                    <PasswordInput aria-required={true} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            control={form.control}
+            name="new_password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  Nueva contraseña
+                  <span
+                    className="-ml-1.5 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    *
+                  </span>
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput aria-required={true} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <div className="flex gap-3">
-              <LoadingButton type="submit" loading={mutation.isPending}>
-                Actualizar contraseña
-              </LoadingButton>
-            </div>
+          <FormField
+            control={form.control}
+            name="confirm_password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  Confirmar nueva contraseña
+                  <span
+                    className="-ml-1.5 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    *
+                  </span>
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput aria-required={true} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div>
+            <LoadingButton type="submit" loading={mutation.isPending}>
+              Actualizar contraseña
+            </LoadingButton>
           </div>
-        </form>
-      </Form>
-    </div>
+        </div>
+      </form>
+    </Form>
   )
 }
 

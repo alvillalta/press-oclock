@@ -121,3 +121,12 @@ export const getInitials = (name: string): string => {
     .join("")
     .toUpperCase()
 }
+
+// Para los avatares: sin nombre, la inicial del email
+export const getAvatarInitials = (
+  name: string | null | undefined,
+  email: string,
+): string => {
+  const trimmedName = name?.trim()
+  return trimmedName ? getInitials(trimmedName) : email.charAt(0).toUpperCase()
+}

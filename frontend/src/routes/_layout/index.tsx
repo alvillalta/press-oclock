@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { Trash2 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 
 import { MailsService, QuestionsService } from "@/client"
 import { CitationRow } from "@/components/Questions/CitationRow"
+import { DeleteQuestion } from "@/components/Sidebar/DeleteQuestion"
+import { Button } from "@/components/ui/button"
 
 const dashboardSearchSchema = z.object({
   questionId: z.string().optional().catch(undefined),
@@ -13,6 +16,7 @@ const dashboardSearchSchema = z.object({
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
   validateSearch: dashboardSearchSchema,
+  staticData: { headerAction: QuestionHeaderActions },
   head: () => ({
     meta: [
       {
@@ -21,6 +25,39 @@ export const Route = createFileRoute("/_layout/")({
     ],
   }),
 })
+
+// Cabecera con una pregunta abierta: la papelera. En escritorio va a la izquierda, donde las demás páginas
+// ponen su acción (como "Añadir usuario"); en móvil, a la derecha, frente al botón de la sidebar. Al
+// borrarla, DeleteQuestion avisa con "question-deleted" y la vista vuelve al buscador. El margen negativo
+// alinea el icono con el borde del contenido
+function QuestionHeaderActions() {
+  const { questionId } = Route.useSearch()
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
+  if (!questionId) {
+    return null
+  }
+
+  return (
+    <>
+      <Button
+        variant="ghost-destructive"
+        size="icon"
+        className="text-muted-foreground max-lg:-mr-2.5 max-lg:ml-auto lg:-ml-2.5"
+        aria-label="Eliminar pregunta"
+        title="Eliminar pregunta"
+        onClick={() => setIsDeleteOpen(true)}
+      >
+        <Trash2 aria-hidden="true" />
+      </Button>
+      <DeleteQuestion
+        id={questionId}
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+      />
+    </>
+  )
+}
 
 function Dashboard() {
   const { questionId } = Route.useSearch()
@@ -83,7 +120,19 @@ function Dashboard() {
     }
 
     setSubmittedQuestion(trimmedQuestion)
-    mutation.mutate(trimmedQuestion)
+    // La pregunta respondida pasa a la URL, como las que se abren desde la sidebar: al volver atrás
+    // desde una de sus citas se recupera. Callback de mutate y no de useMutation: así no salta si
+    // ya se ha salido de la página mientras se respondía
+    mutation.mutate(trimmedQuestion, {
+      onSuccess: (question) => {
+        queryClient.setQueryData(["question", question.id], question)
+        void navigate({
+          to: "/",
+          search: { questionId: question.id },
+          replace: true,
+        })
+      },
+    })
   }
 
   const handleSourceClick = async (mailId: string) => {
@@ -92,7 +141,11 @@ function Dashboard() {
       queryFn: () => MailsService.readMail({ id: mailId }),
     })
 
-    navigate({ to: "/mails/$mailId", params: { mailId } })
+    navigate({
+      to: "/mails/$mailId",
+      params: { mailId },
+      state: { mailOpenedFrom: "question" },
+    })
   }
 
   const resetToInitialLayout = useCallback(() => {
@@ -157,20 +210,20 @@ function Dashboard() {
               placeholder="¿Qué quieres saber?"
               // El placeholder desaparece al escribir y no basta como etiqueta para lectores de pantalla
               aria-label="Pregunta sobre tus correos"
-              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm lg:text-sm outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </form>
         </div>
       ) : (
         <div className="flex min-h-[70vh] flex-col">
           <div className="mb-8 flex justify-end">
-            <div className="max-w-[80%] rounded-2xl bg-muted px-4 py-3 text-sm leading-relaxed text-foreground sm:text-base">
+            <div className="max-w-[80%] rounded-2xl bg-muted px-4 py-3 text-base leading-relaxed text-foreground">
               {displayedQuestionText}
             </div>
           </div>
 
           {isProcessing ? (
-            <div className="text-left text-muted-foreground">
+            <div className="text-left text-sm text-muted-foreground">
               <span className="font-medium text-foreground">Procesando</span>
               <span className="inline-block w-8">{processingDots}</span>
             </div>
@@ -180,7 +233,7 @@ function Dashboard() {
             </div>
           ) : displayedQuestion ? (
             <div className="space-y-6 text-left">
-              <div className="leading-relaxed text-foreground">
+              <div className="text-base leading-relaxed text-foreground">
                 {displayedQuestion.answer}
               </div>
 

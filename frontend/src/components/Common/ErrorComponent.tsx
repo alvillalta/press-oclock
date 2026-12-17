@@ -11,7 +11,7 @@ const ErrorComponent = () => {
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center">
       <div>
         <h1 className="text-lg font-medium">Error</h1>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           ¡Vaya! Algo ha salido mal. Inténtalo de nuevo.
         </p>
       </div>

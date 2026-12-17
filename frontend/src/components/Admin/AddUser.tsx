@@ -99,9 +99,16 @@ const AddUser = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2" />
-          Añadir usuario
+        {/* Solo el icono, como el resto de acciones de la cabecera. En escritorio es lo primero
+            de la cabecera: el margen alinea el icono con el contenido de la página */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground lg:-ml-2.5"
+          aria-label="Añadir usuario"
+          title="Añadir usuario"
+        >
+          <Plus aria-hidden="true" />
         </Button>
       </DialogTrigger>
       {/* Sin descripción: Radix pide declararlo para no avisar en consola */}
@@ -112,28 +119,6 @@ const AddUser = () => {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Email
-                      <span
-                        className="-ml-1.5 text-muted-foreground"
-                        aria-hidden="true"
-                      >
-                        *
-                      </span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input type="email" {...field} required />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="first_name"
@@ -156,6 +141,28 @@ const AddUser = () => {
                     <FormLabel>Apellidos</FormLabel>
                     <FormControl>
                       <Input type="text" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Email
+                      <span
+                        className="-ml-1.5 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input type="email" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

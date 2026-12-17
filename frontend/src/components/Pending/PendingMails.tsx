@@ -7,8 +7,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useIsMobile } from "@/hooks/useMobile"
+import PendingCards from "./PendingCards"
 
-const PendingMails = () => (
+const PendingMails = () => {
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    return <PendingCards />
+  }
+  return <PendingMailsTable />
+}
+
+const PendingMailsTable = () => (
   <Table>
     <TableHeader>
       <TableRow>

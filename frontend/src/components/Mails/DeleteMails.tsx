@@ -67,7 +67,7 @@ const DeleteMails = ({ ids, onSuccess }: DeleteMailsProps) => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="ghost-destructive"
           size="icon"
           aria-label="Eliminar seleccionados"
           title="Eliminar seleccionados"

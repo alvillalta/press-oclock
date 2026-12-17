@@ -3,15 +3,15 @@ import { Paperclip } from "lucide-react"
 
 import type { MailPublic } from "@/client"
 import { rowActionClassName } from "@/components/Common/DataTable"
-import { cn } from "@/lib/utils"
 import { formatMailListDate } from "@/utils"
 import DeleteMail from "./DeleteMail"
 
 export const columns: ColumnDef<MailPublic>[] = [
   {
     accessorKey: "sender_email",
-    // Se desplaza lo mismo que el hueco del clip para quedar alineado con el remitente
-    header: () => <span className="pl-6">Remitente</span>,
+    header: "Remitente",
+    // El remitente empieza tras el hueco del clip
+    meta: { textInset: "pl-6" },
     cell: ({ row }) => (
       <div className="flex min-w-0 items-center gap-4">
         {/* El hueco existe aunque no haya adjuntos, para que los remitentes queden alineados.
@@ -39,12 +39,7 @@ export const columns: ColumnDef<MailPublic>[] = [
     cell: ({ row }) => {
       const subject = row.original.subject
       return (
-        <span
-          className={cn(
-            "max-w-xs truncate block text-muted-foreground",
-            !subject && "italic",
-          )}
-        >
+        <span className="block max-w-xs truncate text-muted-foreground">
           {subject || "Sin asunto"}
         </span>
       )

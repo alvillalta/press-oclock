@@ -31,7 +31,7 @@ test("Open a mail from the list", async ({ page }) => {
   await expect(page.getByText("Adjunto la factura del mes.")).toBeVisible()
   await expect(page.getByText("factura.pdf")).toBeVisible()
   // El tipo de archivo se muestra como icono, no como texto
-  await expect(page.getByLabel("PDF")).toBeVisible()
+  await expect(page.getByLabel("PDF", { exact: true })).toBeVisible()
   await expect(page.getByText("application/pdf")).not.toBeVisible()
 })
 

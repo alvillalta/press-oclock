@@ -1,28 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { z } from "zod"
+import { createFileRoute } from "@tanstack/react-router"
+import { type ReactNode, useId } from "react"
 
 import ChangePassword from "@/components/UserSettings/ChangePassword"
+import DeleteConfirmation from "@/components/UserSettings/DeleteConfirmation"
 import UserInformation from "@/components/UserSettings/UserInformation"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
-
-const tabsConfig = [
-  { value: "my-profile", title: "Mi perfil", component: UserInformation },
-  { value: "password", title: "Contraseña", component: ChangePassword },
-] as const
-
-type SettingsTab = (typeof tabsConfig)[number]["value"]
-
-const DEFAULT_TAB: SettingsTab = "my-profile"
-
-const settingsSearchSchema = z.object({
-  tab: z.enum(["my-profile", "password"]).optional().catch(undefined),
-})
 
 export const Route = createFileRoute("/_layout/settings")({
   component: UserSettings,
-  validateSearch: settingsSearchSchema,
-  staticData: { headerAction: SettingsTabs },
   head: () => ({
     meta: [
       {
@@ -32,50 +17,68 @@ export const Route = createFileRoute("/_layout/settings")({
   }),
 })
 
-function isSettingsTab(value: string): value is SettingsTab {
-  return tabsConfig.some((tab) => tab.value === value)
+interface SettingsSectionProps {
+  title: string
+  description: ReactNode
+  children: ReactNode
 }
 
-// Las pestañas van en la cabecera del layout y el contenido en la página: comparten la pestaña
-// activa a través de la URL
-function SettingsTabs() {
-  const { tab = DEFAULT_TAB } = Route.useSearch()
-  const navigate = useNavigate({ from: Route.fullPath })
-
-  const handleTabChange = (value: string) => {
-    if (!isSettingsTab(value)) {
-      return
-    }
-    void navigate({
-      search: { tab: value === DEFAULT_TAB ? undefined : value },
-      replace: true,
-    })
-  }
+function SettingsSection({
+  title,
+  description,
+  children,
+}: SettingsSectionProps) {
+  const titleId = useId()
 
   return (
-    <Tabs value={tab} onValueChange={handleTabChange}>
-      <TabsList>
-        {tabsConfig.map((tabConfig) => (
-          <TabsTrigger key={tabConfig.value} value={tabConfig.value}>
-            {tabConfig.title}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <section aria-labelledby={titleId} className="flex flex-col gap-6 py-8">
+      <div className="flex flex-col gap-1">
+        <h2 id={titleId} className="text-lg font-medium">
+          {title}
+        </h2>
+        {/* break-words: un email largo no tiene espacios por los que partirse */}
+        <p className="break-words text-sm text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      {/* Los campos no necesitan todo el ancho de la columna */}
+      <div className="max-w-md">{children}</div>
+    </section>
   )
 }
 
+// Una sola página con todas las secciones, en la misma columna centrada que una pregunta o un correo
 function UserSettings() {
   const { user: currentUser } = useAuth()
-  const { tab = DEFAULT_TAB } = Route.useSearch()
 
   if (!currentUser) {
     return null
   }
 
-  const ActiveTab =
-    tabsConfig.find((tabConfig) => tabConfig.value === tab)?.component ??
-    UserInformation
-
-  return <ActiveTab />
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <h1 className="text-2xl font-medium">Ajustes</h1>
+      <div className="divide-y divide-border">
+        {/* El email no se puede cambiar: se muestra como texto, no como campo */}
+        <SettingsSection title="Perfil" description={currentUser.email}>
+          <UserInformation />
+        </SettingsSection>
+        <SettingsSection
+          title="Contraseña"
+          description="Introduce tu contraseña actual para continuar."
+        >
+          <ChangePassword />
+        </SettingsSection>
+        {/* El backend no permite que un superusuario elimine su propia cuenta */}
+        {!currentUser.is_superuser && (
+          <SettingsSection
+            title="Eliminar cuenta"
+            description="Se eliminarán tu cuenta y todos sus datos."
+          >
+            <DeleteConfirmation />
+          </SettingsSection>
+        )}
+      </div>
+    </div>
+  )
 }

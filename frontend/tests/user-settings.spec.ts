@@ -9,7 +9,6 @@ test("Update password and log in with the new one", async ({ page }) => {
   await logInUser(page, user.email, user.password)
 
   await page.goto("/settings")
-  await page.getByRole("tab", { name: "Contraseña" }).click()
   await page.getByLabel("Contraseña actual").fill(user.password)
   // "Nueva contraseña" también aparece dentro de "Confirmar nueva contraseña"
   await page.getByLabel(/^Nueva contraseña/).fill(newPassword)

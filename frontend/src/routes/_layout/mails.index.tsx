@@ -8,15 +8,19 @@ import { Suspense, useCallback, useDeferredValue } from "react"
 import { z } from "zod"
 
 import { type MailPublic, MailsService } from "@/client"
-import {
-  DataTable,
-  type DataTableNavigation,
-} from "@/components/Common/DataTable"
+import { CardList, type LoadMoreNavigation } from "@/components/Common/CardList"
+import { DataTable, type PagesNavigation } from "@/components/Common/DataTable"
 import { columns } from "@/components/Mails/columns"
 import DeleteMails from "@/components/Mails/DeleteMails"
+import { MailCard } from "@/components/Mails/MailCard"
 import PendingMails from "@/components/Pending/PendingMails"
 import { useIsMobile } from "@/hooks/useMobile"
-import { flattenUniqueById, getNextPageSkip, PAGE_SIZE } from "@/utils"
+import {
+  flattenUniqueById,
+  getAvatarInitials,
+  getNextPageSkip,
+  PAGE_SIZE,
+} from "@/utils"
 
 const mailsSearchSchema = z.object({
   page: z.number().int().positive().optional().catch(undefined),
@@ -50,7 +54,7 @@ export const Route = createFileRoute("/_layout/mails/")({
   validateSearch: mailsSearchSchema,
 })
 
-// En móvil no cabe la paginación de la cabecera: la tabla carga más filas al final
+// En móvil no cabe la tabla: los correos son tarjetas que cargan más al final
 function MailsTableContent() {
   const isMobile = useIsMobile()
   return isMobile ? <LoadMoreMailsTable /> : <PagedMailsTable />
@@ -107,15 +111,29 @@ interface MailsDataTableProps {
   mails: MailPublic[]
   // Total del backend: una página vacía con correos en otras no es "todavía no tienes correos"
   count: number
-  navigation: DataTableNavigation
+  navigation: PagesNavigation | LoadMoreNavigation
 }
 
 function MailsDataTable({ mails, count, navigation }: MailsDataTableProps) {
   const navigate = useNavigate()
 
   const handleRowClick = (mail: MailPublic) => {
-    navigate({ to: "/mails/$mailId", params: { mailId: mail.id } })
+    navigate({
+      to: "/mails/$mailId",
+      params: { mailId: mail.id },
+      state: { mailOpenedFrom: "mails" },
+    })
   }
+
+  const renderSelectionActions = (
+    selectedMails: MailPublic[],
+    clearSelection: () => void,
+  ) => (
+    <DeleteMails
+      ids={selectedMails.map((mail) => mail.id)}
+      onSuccess={clearSelection}
+    />
+  )
 
   if (count === 0) {
     return (
@@ -124,10 +142,26 @@ function MailsDataTable({ mails, count, navigation }: MailsDataTableProps) {
           <Mail className="h-8 w-8 text-muted-foreground" />
         </div>
         <h3 className="text-lg font-medium">Todavía no tienes correos</h3>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Aparecerán aquí en cuanto recibas el primero
         </p>
       </div>
+    )
+  }
+
+  if ("onLoadMore" in navigation) {
+    return (
+      <CardList
+        data={mails}
+        navigation={navigation}
+        getRowId={(mail) => mail.id}
+        getInitials={(mail) =>
+          getAvatarInitials(mail.sender_name, mail.sender_email)
+        }
+        renderCard={(mail) => <MailCard mail={mail} />}
+        onCardClick={handleRowClick}
+        renderSelectionActions={renderSelectionActions}
+      />
     )
   }
 
@@ -138,12 +172,7 @@ function MailsDataTable({ mails, count, navigation }: MailsDataTableProps) {
       navigation={navigation}
       onRowClick={handleRowClick}
       getRowId={(mail) => mail.id}
-      renderSelectionActions={(selectedMails, clearSelection) => (
-        <DeleteMails
-          ids={selectedMails.map((mail) => mail.id)}
-          onSuccess={clearSelection}
-        />
-      )}
+      renderSelectionActions={renderSelectionActions}
     />
   )
 }

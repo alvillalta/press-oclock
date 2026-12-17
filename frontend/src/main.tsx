@@ -41,7 +41,8 @@ const queryClient = new QueryClient({
   },
 })
 
-const router = createRouter({ routeTree })
+// Al volver atrás, la página recupera su scroll: la lista de correos queda donde se dejó al abrir uno
+const router = createRouter({ routeTree, scrollRestoration: true })
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
@@ -49,6 +50,15 @@ declare module "@tanstack/react-router" {
   // Lo que cada página muestra en la cabecera del layout
   interface StaticDataRouteOption {
     headerAction?: ComponentType
+    // Páginas de detalle: en móvil su cabecera solo lleva la flecha de volver, sin el botón de la sidebar
+    hideSidebarTrigger?: boolean
+  }
+}
+// HistoryState se declara en @tanstack/history, el paquete de historial que usa el router
+declare module "@tanstack/history" {
+  interface HistoryState {
+    // Desde dónde se abrió un correo, para que su cabecera vuelva allí con el historial
+    mailOpenedFrom?: "mails" | "question"
   }
 }
 

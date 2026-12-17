@@ -11,14 +11,19 @@ import AddUser from "@/components/Admin/AddUser"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import DeleteUser from "@/components/Admin/DeleteUser"
 import EditUser from "@/components/Admin/EditUser"
-import {
-  DataTable,
-  type DataTableNavigation,
-} from "@/components/Common/DataTable"
+import { UserCard } from "@/components/Admin/UserCard"
+import { CardList, type LoadMoreNavigation } from "@/components/Common/CardList"
+import { DataTable, type PagesNavigation } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
 import { useIsMobile } from "@/hooks/useMobile"
-import { flattenUniqueById, getNextPageSkip, PAGE_SIZE } from "@/utils"
+import {
+  flattenUniqueById,
+  getAvatarInitials,
+  getFullName,
+  getNextPageSkip,
+  PAGE_SIZE,
+} from "@/utils"
 
 const usersSearchSchema = z.object({
   page: z.number().int().positive().optional().catch(undefined),
@@ -66,7 +71,7 @@ export const Route = createFileRoute("/_layout/admin")({
   }),
 })
 
-// En móvil no cabe la paginación de la cabecera: la tabla carga más filas al final
+// En móvil no cabe la tabla: los usuarios son tarjetas que cargan más al final
 function UsersTableContent() {
   const isMobile = useIsMobile()
   return isMobile ? <LoadMoreUsersTable /> : <PagedUsersTable />
@@ -119,7 +124,7 @@ function LoadMoreUsersTable() {
 
 interface UsersDataTableProps {
   users: UserPublic[]
-  navigation: DataTableNavigation
+  navigation: PagesNavigation | LoadMoreNavigation
 }
 
 function UsersDataTable({ users, navigation }: UsersDataTableProps) {
@@ -129,22 +134,42 @@ function UsersDataTable({ users, navigation }: UsersDataTableProps) {
     isCurrentUser: currentUser?.id === user.id,
   }))
 
+  const selectionProps = {
+    getRowId: (user: UserTableData) => user.id,
+    // Las acciones de administración se aplican a un usuario cada vez
+    enableMultiRowSelection: false,
+    canSelectRow: (user: UserTableData) => !user.isCurrentUser,
+    renderSelectionActions: (
+      [selectedUser]: UserTableData[],
+      clearSelection: () => void,
+    ) => (
+      // La key renueva el formulario de edición al cambiar de usuario seleccionado
+      <Fragment key={selectedUser.id}>
+        <EditUser user={selectedUser} onSuccess={clearSelection} />
+        <DeleteUser id={selectedUser.id} onSuccess={clearSelection} />
+      </Fragment>
+    ),
+  }
+
+  if ("onLoadMore" in navigation) {
+    return (
+      <CardList
+        data={tableData}
+        navigation={navigation}
+        getInitials={(user) => getAvatarInitials(getFullName(user), user.email)}
+        renderCard={(user) => <UserCard user={user} />}
+        isRowMuted={(user) => !user.is_active}
+        {...selectionProps}
+      />
+    )
+  }
+
   return (
     <DataTable
       columns={columns}
       data={tableData}
       navigation={navigation}
-      getRowId={(user) => user.id}
-      // Las acciones de administración se aplican a un usuario cada vez
-      enableMultiRowSelection={false}
-      canSelectRow={(user) => !user.isCurrentUser}
-      renderSelectionActions={([selectedUser], clearSelection) => (
-        // La key renueva el formulario de edición al cambiar de usuario seleccionado
-        <Fragment key={selectedUser.id}>
-          <EditUser user={selectedUser} onSuccess={clearSelection} />
-          <DeleteUser id={selectedUser.id} onSuccess={clearSelection} />
-        </Fragment>
-      )}
+      {...selectionProps}
     />
   )
 }

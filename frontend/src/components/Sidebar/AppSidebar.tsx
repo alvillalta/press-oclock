@@ -10,6 +10,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { cn } from "@/lib/utils"
 import { type Item, Main, useSidebarNavigation } from "./Main"
 import RecentQuestions from "./RecentQuestions"
 import { User } from "./User"
@@ -18,6 +19,14 @@ const baseItems: Item[] = [
   { icon: Search, title: "Nueva búsqueda", path: "/" },
   { icon: Mail, title: "Correos", path: "/mails" },
 ]
+
+// Márgenes laterales del contenido con la barra expandida: 18px a cada lado, frente a los 16px de shadcn.
+// Contraída vuelve a los 16px, con los que los iconos quedan centrados en la columna estrecha; el cambio
+// sigue la misma animación que el ancho de la barra para que el contenido no salte. Cabecera y pie llevan
+// el margen completo; el contenido ya suma 8px en sus grupos y solo lleva lo que falta
+const inset = "transition-[padding] duration-200 ease-linear"
+const headerAndFooterInset = `px-2.5 group-data-[collapsible=icon]:px-2 ${inset}`
+const contentInset = `px-0.5 group-data-[collapsible=icon]:px-0 ${inset}`
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
@@ -53,10 +62,16 @@ export function AppSidebar() {
       onClick={isCollapsed ? handleCollapsedSidebarClick : undefined}
     >
       {/* Misma altura que el header de la página, para que el logo quede centrado con él */}
-      <SidebarHeader className="h-16 flex-row items-center overflow-hidden px-2 py-0">
+      <SidebarHeader
+        className={cn(
+          "h-16 flex-row items-center overflow-hidden py-0",
+          headerAndFooterInset,
+        )}
+      >
         {/* Ancho fijo, como las filas de navegación: al contraer, la barra recorta el logotipo y el botón
-            en vez de desplazarlos. Logotipo e isotipo se funden, más rápido que la barra, para que no se vean los dos a la vez */}
-        <div className="relative flex w-[calc(var(--sidebar-width)-1rem)] shrink-0 items-center">
+            en vez de desplazarlos. Logotipo e isotipo se funden, más rápido que la barra, para que no se vean los dos a la vez.
+            El ancho descuenta los márgenes laterales, para que el botón respete el derecho */}
+        <div className="relative flex w-[calc(var(--sidebar-width)-1.25rem)] shrink-0 items-center">
           {/* Con la barra contraída quedan recortados, pero sin inert seguirían recibiendo el foco del teclado */}
           <div
             inert={isCollapsed}
@@ -73,20 +88,24 @@ export function AppSidebar() {
             <Logo
               variant="icon"
               asLink={false}
-              className="opacity-0 transition-opacity duration-120 ease-[cubic-bezier(0.85,0,0.15,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:group-focus-within/logo:invisible group-data-[collapsible=icon]:group-hover/logo:invisible"
+              // Al ocultarse por el hover también baja su opacidad: si no, al expandir desde el botón
+              // reaparecería un instante mientras se desvanece antes de dar paso al logotipo
+              className="opacity-0 transition-opacity duration-120 ease-[cubic-bezier(0.85,0,0.15,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:group-focus-within/logo:invisible group-data-[collapsible=icon]:group-focus-within/logo:opacity-0 group-data-[collapsible=icon]:group-hover/logo:invisible group-data-[collapsible=icon]:group-hover/logo:opacity-0 pointer-coarse:invisible"
             />
             {/* Con la barra contraída, el botón de expandir ocupa el sitio del isotipo y solo se ve
-                al pasar el ratón o llegar con el teclado */}
-            <SidebarTrigger className="absolute inset-0 m-auto hidden text-muted-foreground opacity-0 group-hover/logo:opacity-100 focus-visible:opacity-100 group-data-[collapsible=icon]:flex" />
+                al pasar el ratón o llegar con el teclado. En pantallas táctiles, sin hover, se ve siempre */}
+            <SidebarTrigger className="absolute inset-0 m-auto hidden text-muted-foreground opacity-0 group-hover/logo:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 group-data-[collapsible=icon]:flex" />
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className={contentInset}>
         <Main items={items} />
         <RecentQuestions />
       </SidebarContent>
       {/* Altura fija: al contraer, shadcn encoge el botón del usuario y el avatar bajaría */}
-      <SidebarFooter className="h-16 justify-center">
+      <SidebarFooter
+        className={cn("h-16 justify-center", headerAndFooterInset)}
+      >
         <User user={currentUser} />
       </SidebarFooter>
     </Sidebar>

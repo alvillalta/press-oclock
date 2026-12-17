@@ -16,6 +16,8 @@ interface LogoProps {
   className?: string
   asLink?: boolean
   onClick?: () => void
+  // Junto a otro logo que ya lleva el nombre: sin alt, para no anunciarlo dos veces
+  decorative?: boolean
 }
 
 export function Logo({
@@ -23,12 +25,13 @@ export function Logo({
   className,
   asLink = true,
   onClick,
+  decorative = false,
 }: LogoProps) {
   const { src, className: variantClassName } = LOGO_VARIANTS[variant]
   const content = (
     <img
       src={src}
-      alt="Press O'Clock"
+      alt={decorative ? "" : "Press O'Clock"}
       className={cn(variantClassName, className)}
     />
   )

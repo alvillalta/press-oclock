@@ -11,7 +11,7 @@ const NotFound = () => {
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center">
       <div>
         <h1 className="text-lg font-medium">404</h1>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           ¡Vaya! No hemos encontrado la página que buscas.
         </p>
       </div>

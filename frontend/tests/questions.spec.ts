@@ -127,9 +127,14 @@ test("Delete an open question from the sidebar", async ({ page }) => {
   await recentQuestion.click()
   await expect(page.getByText("No hay correos urgentes.")).toBeVisible()
 
-  // El botón de borrar solo aparece al pasar el ratón sobre la pregunta
+  // El botón de borrar solo aparece al pasar el ratón sobre la pregunta. Se busca dentro de su fila:
+  // la cabecera de la pregunta abierta tiene otra papelera con el mismo nombre
   await recentQuestion.hover()
-  await page.getByRole("button", { name: "Eliminar pregunta" }).click()
+  await page
+    .getByRole("listitem")
+    .filter({ has: recentQuestion })
+    .getByRole("button", { name: "Eliminar pregunta" })
+    .click()
   await page.getByRole("button", { name: "Eliminar", exact: true }).click()
 
   await expect(
