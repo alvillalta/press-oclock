@@ -75,7 +75,7 @@ const ChangePassword = () => {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col gap-2">
-            <h3 className="text-lg font-semibold">Cambiar contraseña</h3>
+            <h3 className="text-lg font-medium">Cambiar contraseña</h3>
             <p className="text-sm text-muted-foreground">
               Introduce tu contraseña actual para continuar.
             </p>
@@ -89,9 +89,9 @@ const ChangePassword = () => {
                 <FormItem>
                   <div className="flex items-center">
                     <FormLabel>
-                      Contraseña actual{" "}
+                      Contraseña actual
                       <span
-                        className="text-muted-foreground"
+                        className="-ml-1.5 text-muted-foreground"
                         aria-hidden="true"
                       >
                         *
@@ -120,8 +120,11 @@ const ChangePassword = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Nueva contraseña{" "}
-                    <span className="text-muted-foreground" aria-hidden="true">
+                    Nueva contraseña
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
                       *
                     </span>
                   </FormLabel>
@@ -139,8 +142,11 @@ const ChangePassword = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Confirmar nueva contraseña{" "}
-                    <span className="text-muted-foreground" aria-hidden="true">
+                    Confirmar nueva contraseña
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
                       *
                     </span>
                   </FormLabel>

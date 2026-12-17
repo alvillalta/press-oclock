@@ -3,7 +3,6 @@ import uuid
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import PlainTextResponse
 from pydantic import ValidationError
 from sqlmodel import col, func, select
 
@@ -221,29 +220,6 @@ async def ingest_mail(
         raise HTTPException(status_code=503, detail=str(exc))
 
 
-@router.post("/delete", operation_id="deleteMails")
-async def delete_mails(
-    session: SessionDep, current_user: CurrentUser, mails_in: MailsDelete
-) -> Message:
-    """
-    Borra varios correos a la vez: o se borran todos o ninguno.
-    """
-    mail_ids = set(mails_in.ids)  # set() elimina ids duplicados si no se llamase desde el frontend para pasar las validaciones
-    mails = session.exec(select(Mail).where(col(Mail.id).in_(mail_ids))).all()
-    # Se valida todo antes de borrar para no dejar un borrado a medias
-    if len(mails) != len(mail_ids):
-        raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if any(mail.user_id != current_user.id for mail in mails):
-        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
-    for mail in mails:
-        crud.delete_mail(session=session, mail_in=mail)
-    session.commit()
-    await StorageCleanupService(session=session).process_pending()
-    if len(mails) == 1:
-        return Message(message="1 correo eliminado correctamente")
-    return Message(message=f"{len(mails)} correos eliminados correctamente")
-
-
 @router.get("/{id}", response_model=MailResponse)
 def read_mail(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
@@ -312,56 +288,6 @@ async def read_attachment_signed_url(
     return AttachmentSignedUrl(url=url, expires_in=storage.expires_in)
 
 
-@router.get(
-    "/{mail_id}/attachments/{attachment_id}/text",
-    response_class=PlainTextResponse,  # Clase de FastAPI específica para archivos de texto: Content-Type: text/plain; charset=utf-8
-)
-async def read_text_attachment(
-    *,
-    session: SessionDep,
-    current_user: CurrentUser,
-    mail_id: uuid.UUID,
-    attachment_id: uuid.UUID,
-) -> PlainTextResponse:
-    mail = session.get(Mail, mail_id)
-    if mail is None:
-        raise HTTPException(status_code=404, detail="Correo no encontrado")
-    if mail.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
-    attachment = session.exec(
-        select(Attachment).where(
-            Attachment.id == attachment_id, Attachment.mail_id == mail_id
-        )
-    ).first()
-    if attachment is None:
-        raise HTTPException(status_code=404, detail="Adjunto no encontrado")
-    if not attachment.filename.lower().endswith(".txt"):
-        raise HTTPException(
-            status_code=415, detail="Solo se pueden previsualizar los adjuntos TXT"
-        )
-
-    try:
-        content = await AttachmentStorage().download(
-            attachment.storage_path
-        )  # Descarga los binarios
-        text_content = content.decode(
-            "utf-8-sig"
-        )  # Convierte los bytes en str usando el códec "utf-8-sig"
-    except UnicodeDecodeError:
-        raise HTTPException(
-            status_code=422, detail="El adjunto TXT no está codificado en UTF-8"
-        )
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    except Exception:
-        logger.exception("Could not read a TXT attachment from Storage")
-        raise HTTPException(
-            status_code=502,
-            detail="No se ha podido acceder al almacenamiento de adjuntos",
-        )
-    return PlainTextResponse(text_content, media_type="text/plain; charset=utf-8")
-
-
 @router.delete("/{id}")
 async def delete_mail(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
@@ -378,3 +304,26 @@ async def delete_mail(
     session.commit()
     await StorageCleanupService(session=session).process_pending()
     return Message(message="Correo eliminado correctamente")
+
+
+@router.post("/delete", operation_id="deleteMails")
+async def delete_mails(
+    session: SessionDep, current_user: CurrentUser, mails_in: MailsDelete
+) -> Message:
+    """
+    Borra varios correos a la vez: o se borran todos o ninguno.
+    """
+    mail_ids = set(mails_in.ids)  # set() elimina ids duplicados si no se llamase desde el frontend para pasar las validaciones
+    mails = session.exec(select(Mail).where(col(Mail.id).in_(mail_ids))).all()
+    # Se valida todo antes de borrar para no dejar un borrado a medias
+    if len(mails) != len(mail_ids):
+        raise HTTPException(status_code=404, detail="Correo no encontrado")
+    if any(mail.user_id != current_user.id for mail in mails):
+        raise HTTPException(status_code=403, detail="No tienes permisos suficientes")
+    for mail in mails:
+        crud.delete_mail(session=session, mail_in=mail)
+    session.commit()
+    await StorageCleanupService(session=session).process_pending()
+    if len(mails) == 1:
+        return Message(message="1 correo eliminado correctamente")
+    return Message(message=f"{len(mails)} correos eliminados correctamente")

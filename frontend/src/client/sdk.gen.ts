@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, DeleteMailsData, DeleteMailsResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, MailsReadAttachmentSignedUrlData, MailsReadAttachmentSignedUrlResponse, MailsReadTextAttachmentData, MailsReadTextAttachmentResponse, PrivateCreateUserData, PrivateCreateUserResponse, PrivateCreateMailData, PrivateCreateMailResponse, PrivateCreateQuestionData, PrivateCreateQuestionResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, DeleteMailsData, DeleteMailsResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, MailsReadAttachmentSignedUrlData, MailsReadAttachmentSignedUrlResponse, PrivateCreateUserData, PrivateCreateUserResponse, PrivateCreateMailData, PrivateCreateMailResponse, PrivateCreateQuestionData, PrivateCreateQuestionResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class LoginService {
     /**
@@ -230,28 +230,6 @@ export class MailsService {
             },
             query: {
                 download: data.download
-            },
-            errors: {
-                422: 'Validation Error'
-            }
-        });
-    }
-    
-    /**
-     * Read Text Attachment
-     * @param data The data for the request.
-     * @param data.mailId
-     * @param data.attachmentId
-     * @returns string Successful Response
-     * @throws ApiError
-     */
-    public static readTextAttachment(data: MailsReadTextAttachmentData): CancelablePromise<MailsReadTextAttachmentResponse> {
-        return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/mails/{mail_id}/attachments/{attachment_id}/text',
-            path: {
-                mail_id: data.mailId,
-                attachment_id: data.attachmentId
             },
             errors: {
                 422: 'Validation Error'

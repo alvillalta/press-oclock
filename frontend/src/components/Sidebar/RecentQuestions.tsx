@@ -63,7 +63,6 @@ export function RecentQuestions() {
           {questions.map((question) => (
             <SidebarMenuItem key={question.id}>
               <SidebarMenuButton
-                tooltip={question.question}
                 isActive={question.id === openQuestionId}
                 className="cursor-pointer"
                 asChild
@@ -85,7 +84,6 @@ export function RecentQuestions() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 className="cursor-pointer text-muted-foreground"
-                tooltip="Cargar más"
                 disabled={isFetchingNextPage}
                 onClick={() => fetchNextPage()}
               >

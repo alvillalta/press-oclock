@@ -104,7 +104,7 @@ function ResetPassword() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Restablecer contraseña</h1>
+            <h1 className="text-2xl font-medium">Restablecer contraseña</h1>
           </div>
 
           <div className="grid gap-4">
@@ -114,8 +114,11 @@ function ResetPassword() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Nueva contraseña{" "}
-                    <span className="text-muted-foreground" aria-hidden="true">
+                    Nueva contraseña
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
                       *
                     </span>
                   </FormLabel>
@@ -133,8 +136,11 @@ function ResetPassword() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Confirmar nueva contraseña{" "}
-                    <span className="text-muted-foreground" aria-hidden="true">
+                    Confirmar nueva contraseña
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
                       *
                     </span>
                   </FormLabel>

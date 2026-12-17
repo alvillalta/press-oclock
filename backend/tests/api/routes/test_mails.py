@@ -1224,7 +1224,7 @@ def test_ingest_enforces_combined_attachment_limit(
 
 
 @pytest.mark.usefixtures("fake_storage")
-def test_attachment_access_uses_authorized_signed_url_and_txt_content(
+def test_attachment_signed_url_is_only_for_the_owner(
     client: TestClient,
     db: Session,
     superuser_token_headers: dict[str, str],
@@ -1255,17 +1255,9 @@ def test_attachment_access_uses_authorized_signed_url_and_txt_content(
     assert signed_url_response.status_code == 200
     assert signed_url_response.json()["url"].startswith("https://storage.example/")
 
-    text_response = client.get(
-        f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/text",
-        headers=owner_headers,
-    )
-    assert text_response.status_code == 200
-    assert text_response.text == "plain text"
-
     for headers in (normal_user_token_headers, superuser_token_headers):
-        for endpoint in ("signed-url", "text"):
-            denied_response = client.get(
-                f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/{endpoint}",
-                headers=headers,
-            )
-            assert denied_response.status_code == 403
+        denied_response = client.get(
+            f"{settings.API_STR}/mails/{mail.id}/attachments/{attachment.id}/signed-url",
+            headers=headers,
+        )
+        assert denied_response.status_code == 403

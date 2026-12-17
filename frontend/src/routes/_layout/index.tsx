@@ -143,7 +143,7 @@ function Dashboard() {
     submittedQuestion ?? selectedQuestion.data?.question ?? ""
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-3xl py-8">
       {!hasSubmittedQuestion ? (
         <div className="flex min-h-[70vh] flex-col items-center justify-center">
           <h1 className="mb-6 text-center text-3xl font-normal tracking-tight">
@@ -157,7 +157,7 @@ function Dashboard() {
               placeholder="¿Qué quieres saber?"
               // El placeholder desaparece al escribir y no basta como etiqueta para lectores de pantalla
               aria-label="Pregunta sobre tus correos"
-              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring"
+              className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base shadow-sm outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </form>
         </div>
@@ -170,32 +170,30 @@ function Dashboard() {
           </div>
 
           {isProcessing ? (
-            <div className="max-w-3xl text-left text-muted-foreground">
+            <div className="text-left text-muted-foreground">
               <span className="font-medium text-foreground">Procesando</span>
               <span className="inline-block w-8">{processingDots}</span>
             </div>
           ) : mutation.isError || selectedQuestion.isError ? (
-            <div className="max-w-3xl text-left text-sm text-destructive-text">
+            <div className="text-left text-sm text-destructive-text">
               No se pudo procesar la pregunta. Intenta de nuevo.
             </div>
           ) : displayedQuestion ? (
-            <div className="max-w-3xl space-y-6 text-left">
-              <div className="rounded-2xl border border-border bg-card px-5 py-4 leading-relaxed text-card-foreground">
+            <div className="space-y-6 text-left">
+              <div className="leading-relaxed text-foreground">
                 {displayedQuestion.answer}
               </div>
 
               {visibleCitations.length > 0 && (
-                <div className="rounded-2xl border border-border bg-muted/40 p-4">
-                  <div className="space-y-2">
-                    {visibleCitations.map((citation, index) => (
-                      <CitationRow
-                        // Un mismo correo puede citarse con varios fragmentos
-                        key={`${citation.source_id}-${index}`}
-                        citation={citation}
-                        onOpenMail={(mailId) => void handleSourceClick(mailId)}
-                      />
-                    ))}
-                  </div>
+                <div className="space-y-2">
+                  {visibleCitations.map((citation, index) => (
+                    <CitationRow
+                      // Un mismo correo puede citarse con varios fragmentos
+                      key={`${citation.source_id}-${index}`}
+                      citation={citation}
+                      onOpenMail={(mailId) => void handleSourceClick(mailId)}
+                    />
+                  ))}
                 </div>
               )}
             </div>

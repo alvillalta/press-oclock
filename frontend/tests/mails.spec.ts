@@ -23,9 +23,11 @@ test("Open a mail from the list", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Factura de noviembre" }),
   ).toBeVisible()
+  // Nombre y email por separado, sin los <> alrededor del email
   await expect(
-    page.getByText(`Remitente Prueba <${mail.sender_email}>`),
+    page.getByText("Remitente Prueba", { exact: true }),
   ).toBeVisible()
+  await expect(page.getByText(mail.sender_email, { exact: true })).toBeVisible()
   await expect(page.getByText("Adjunto la factura del mes.")).toBeVisible()
   await expect(page.getByText("factura.pdf")).toBeVisible()
   // El tipo de archivo se muestra como icono, no como texto

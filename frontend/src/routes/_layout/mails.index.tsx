@@ -48,7 +48,6 @@ function getMailsInfiniteQueryOptions() {
 export const Route = createFileRoute("/_layout/mails/")({
   component: MailsIndex,
   validateSearch: mailsSearchSchema,
-  staticData: { title: "Correos" },
 })
 
 // En móvil no cabe la paginación de la cabecera: la tabla carga más filas al final
@@ -124,7 +123,7 @@ function MailsDataTable({ mails, count, navigation }: MailsDataTableProps) {
         <div className="mb-4 rounded-full bg-muted p-4">
           <Mail className="h-8 w-8 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold">Todavía no tienes correos</h3>
+        <h3 className="text-lg font-medium">Todavía no tienes correos</h3>
         <p className="text-muted-foreground">
           Aparecerán aquí en cuanto recibas el primero
         </p>

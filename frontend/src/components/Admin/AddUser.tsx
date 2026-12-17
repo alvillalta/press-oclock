@@ -118,9 +118,9 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Email{" "}
+                      Email
                       <span
-                        className="text-muted-foreground"
+                        className="-ml-1.5 text-muted-foreground"
                         aria-hidden="true"
                       >
                         *
@@ -168,9 +168,9 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Contraseña{" "}
+                      Contraseña
                       <span
-                        className="text-muted-foreground"
+                        className="-ml-1.5 text-muted-foreground"
                         aria-hidden="true"
                       >
                         *
@@ -190,9 +190,9 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Confirmar contraseña{" "}
+                      Confirmar contraseña
                       <span
-                        className="text-muted-foreground"
+                        className="-ml-1.5 text-muted-foreground"
                         aria-hidden="true"
                       >
                         *

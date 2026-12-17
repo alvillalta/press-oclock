@@ -48,7 +48,7 @@ function getUsersInfiniteQueryOptions() {
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
   validateSearch: usersSearchSchema,
-  staticData: { title: "Administración", headerAction: AddUser },
+  staticData: { headerAction: AddUser },
   beforeLoad: async () => {
     const user = await UsersService.readUserMe()
     if (!user.is_superuser) {

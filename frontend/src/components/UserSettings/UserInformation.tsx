@@ -84,7 +84,7 @@ const UserInformation = () => {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col gap-2">
-            <h3 className="text-lg font-semibold">Información personal</h3>
+            <h3 className="text-lg font-medium">Información personal</h3>
             {/* El email no se puede cambiar: se muestra como texto, no como campo */}
             <p className="truncate text-sm text-muted-foreground">
               {currentUser?.email}

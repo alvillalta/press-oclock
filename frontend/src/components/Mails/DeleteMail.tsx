@@ -22,9 +22,11 @@ import { handleError } from "@/utils"
 interface DeleteMailProps {
   id?: string
   triggerClassName?: string
+  // Desde el detalle hay que salir del correo borrado; en la lista basta con refrescarla
+  onDeleted?: () => void
 }
 
-const DeleteMail = ({ id, triggerClassName }: DeleteMailProps) => {
+const DeleteMail = ({ id, triggerClassName, onDeleted }: DeleteMailProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -39,6 +41,7 @@ const DeleteMail = ({ id, triggerClassName }: DeleteMailProps) => {
     onSuccess: () => {
       showSuccessToast("El correo se eliminó correctamente")
       setIsOpen(false)
+      onDeleted?.()
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {

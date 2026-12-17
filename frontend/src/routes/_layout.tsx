@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-router"
 
 import AppSidebar from "@/components/Sidebar/AppSidebar"
-import { Separator } from "@/components/ui/separator"
 import {
   SidebarInset,
   SidebarProvider,
@@ -26,14 +25,16 @@ export const Route = createFileRoute("/_layout")({
 })
 
 function Layout() {
-  // Cada página declara su cabecera en staticData; vale la de la ruta más profunda que tenga título
-  const pageHeader = useMatches({
+  // Cada página declara en staticData la acción de su cabecera; vale la de la ruta más profunda que tenga una
+  const HeaderAction = useMatches({
     select: (matches) => {
-      const pagesWithTitle = matches.filter((match) => match.staticData.title)
-      return pagesWithTitle[pagesWithTitle.length - 1]?.staticData
+      const pagesWithAction = matches.filter(
+        (match) => match.staticData.headerAction,
+      )
+      return pagesWithAction[pagesWithAction.length - 1]?.staticData
+        .headerAction
     },
   })
-  const HeaderAction = pageHeader?.headerAction
 
   return (
     <SidebarProvider
@@ -44,22 +45,13 @@ function Layout() {
     >
       <AppSidebar />
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
-          <SidebarTrigger className="-ml-1 text-muted-foreground" />
-          {pageHeader?.title && (
-            <>
-              <Separator
-                orientation="vertical"
-                className="mr-2 data-[orientation=vertical]:h-4"
-              />
-              <h1 className="text-base font-semibold">{pageHeader.title}</h1>
-            </>
-          )}
-          {HeaderAction && (
-            <div className="ml-auto">
-              <HeaderAction />
-            </div>
-          )}
+        {/* Mismo padding y ancho máximo que el main, para que su contenido empiece alineado con el de la página */}
+        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center border-b bg-background px-6 md:px-8">
+          <div className="mx-auto flex w-full max-w-7xl items-center gap-2">
+            {/* En escritorio el botón está dentro de la sidebar; en móvil la sidebar está oculta y hace falta aquí para abrirla */}
+            <SidebarTrigger className="-ml-1 text-muted-foreground md:hidden" />
+            {HeaderAction && <HeaderAction />}
+          </div>
         </header>
         <main className="flex-1 p-6 md:p-8">
           <div className="mx-auto max-w-7xl">

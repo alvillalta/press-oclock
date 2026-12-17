@@ -46,9 +46,8 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
-  // Lo que cada página muestra en la cabecera del layout: su título y, a la derecha, una acción
+  // Lo que cada página muestra en la cabecera del layout
   interface StaticDataRouteOption {
-    title?: string
     headerAction?: ComponentType
   }
 }

@@ -75,7 +75,7 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Iniciar sesión</h1>
+            <h1 className="text-2xl font-medium">Iniciar sesión</h1>
           </div>
 
           <div className="grid gap-4">
@@ -85,8 +85,11 @@ function Login() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Email{" "}
-                    <span className="text-muted-foreground" aria-hidden="true">
+                    Email
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
                       *
                     </span>
                   </FormLabel>
@@ -105,9 +108,9 @@ function Login() {
                 <FormItem>
                   <div className="flex items-center">
                     <FormLabel>
-                      Contraseña{" "}
+                      Contraseña
                       <span
-                        className="text-muted-foreground"
+                        className="-ml-1.5 text-muted-foreground"
                         aria-hidden="true"
                       >
                         *

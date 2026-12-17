@@ -330,13 +330,6 @@ export type MailsReadAttachmentSignedUrlData = {
 
 export type MailsReadAttachmentSignedUrlResponse = (AttachmentSignedUrl);
 
-export type MailsReadTextAttachmentData = {
-    attachmentId: string;
-    mailId: string;
-};
-
-export type MailsReadTextAttachmentResponse = (string);
-
 export type PrivateCreateUserData = {
     requestBody: PrivateUserCreate;
 };

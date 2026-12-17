@@ -28,10 +28,10 @@ Check the file `package.json` to see other available options.
 From the top level project directory, run the script:
 
 ```bash
-TEST_ENV_FILE=tests/test.env bash ./scripts/generate-client.sh
+bash ./scripts/generate-client.sh
 ```
 
-`TEST_ENV_FILE` makes the backend read `backend/tests/test.env` instead of the real `.env`. That file sets `ENVIRONMENT=local`, so the generated client also includes `PrivateService`, which the end-to-end tests use.
+The script always reads `backend/tests/test.env` instead of the real `.env`, so it works without real API keys. That file sets `ENVIRONMENT=local`, so the generated client also includes `PrivateService`, which the end-to-end tests use. The `generate-frontend-sdk` pre-commit hook runs the same script. Variables exported in your terminal still take precedence over `test.env`: do not export `ENVIRONMENT` with another value when you generate the client.
 
 Commit the changes.
 
@@ -39,7 +39,7 @@ Commit the changes.
 
 * Start the Docker Compose stack.
 
-* Download the OpenAPI JSON file from `http://localhost/api/openapi.json` and copy it to a new file `openapi.json` at the root of the `frontend` directory.
+* Download the OpenAPI JSON file from `http://localhost/api/openapi.json` and copy it to a new file `openapi.json` at the root of the `frontend` directory. The stack must run with `ENVIRONMENT=local`: otherwise the schema has no `/private` routes and the client loses `PrivateService`.
 
 * To generate the frontend client, run:
 
