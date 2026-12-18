@@ -8,12 +8,12 @@ from app.core.config import settings
 
 # Cachea los adaptadores y sus clientes HTTP para evitar reconstruirlos en cada petición a la API
 @lru_cache(maxsize=1)
-def get_chat_model() -> ChatOpenAI:
+def get_image_analysis_model() -> ChatOpenAI:
     return ChatOpenAI(
         api_key=SecretStr(
             settings.OPENAI_API_KEY
         ),  # Lo ideal sería llevar SecretStr a config.py y aplicarlo para el resto de valores que deberían ser secretos si se hacen logs, etc.
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         temperature=0.4,
         max_retries=2,  # 3 intentos totales
         timeout=60.0,
@@ -24,7 +24,7 @@ def get_chat_model() -> ChatOpenAI:
 def get_agent_model() -> ChatOpenAI:
     return ChatOpenAI(
         api_key=SecretStr(settings.OPENAI_API_KEY),
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         temperature=0.1,
         max_retries=1,  # Reintento extra si el agente llama al modelo en uno de sus pasos
         timeout=45.0,
