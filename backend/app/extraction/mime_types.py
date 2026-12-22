@@ -1,14 +1,17 @@
 import mimetypes
 from pathlib import PurePath
-from typing import TypeAlias
 
 SUPPORTED_ATTACHMENT_TYPES: dict[str, tuple[str, ...]] = {
     # Soporta tuplas con extensión variable
     ".pdf": ("application/pdf",),
     ".txt": ("text/plain",),
     ".md": ("text/markdown", "text/x-markdown", "text/plain"),
-    ".docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document",),
-    ".pptx": ("application/vnd.openxmlformats-officedocument.presentationml.presentation",),
+    ".docx": (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ),
+    ".pptx": (
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ),
     ".xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",),
     ".jpg": ("image/jpeg",),
     ".jpeg": ("image/jpeg",),
@@ -18,10 +21,11 @@ SUPPORTED_ATTACHMENT_TYPES: dict[str, tuple[str, ...]] = {
 # Valores por defecto que pueden llegar o si llega vacío
 GENERIC_MIME_TYPES = {"", "application/octet-stream", "binary/octet-stream"}
 
-MimeTypeValidation: TypeAlias = tuple[
+type MimeTypeValidation = tuple[
     str | None,  # normalized_mime_type
     str | None,  # unsupported_reason
 ]
+
 
 def get_attachment_mime_type(filename: str, mime_type: str) -> MimeTypeValidation:
     """

@@ -9,7 +9,6 @@ from sqlmodel import Session
 
 from app.core.logging import get_logger
 from app.integrations.openai_client import get_agent_model
-from app.models import QuestionBase
 from app.rag.citations import get_citations
 from app.rag.embedding import EmbeddingResponseError
 from app.rag.rag_tools import (
@@ -22,20 +21,21 @@ from app.schemas.langchain_dtos import RagAgentContext, RagAgentResponse, RagAge
 logger = get_logger(__name__)
 
 SYSTEM_PROMPT = """
-Eres un asistente para periodistas que trabaja con las fuentes del usuario.
+You are an assistant for journalists who works with the user's sources.
 
-REGLAS:
-- Usa la herramienta search_user_sources cuando la respuesta dependa de información
-  concreta, privada o temporal que pueda estar en las fuentes del usuario.
-- Responde directamente, sin buscar, ante preguntas generales o de conocimiento
-  que no necesiten consultar esas fuentes.
-- Si la pregunta está incompleta y falta información para entenderla no supongas
-  datos ni respondas con información genérica.
-- Cuando busques, basa la respuesta únicamente en la evidencia recuperada e indica
-  que no encontraste información suficiente si la búsqueda devuelve resultados
-  inútiles o contradictorios.
-- No inventes ni completes con conocimiento general los hechos específicos.
-- No menciones el funcionamiento interno de las herramientas ni del sistema RAG.
+RULES:
+- Use the search_user_sources tool when the answer depends on specific, private
+  or time-sensitive information that may be in the user's sources.
+- Answer directly, without searching, for general or knowledge questions that
+  do not require consulting those sources.
+- If the question is incomplete and lacks the information needed to understand it,
+  do not assume data or answer with generic information.
+- When you search, base the answer solely on the retrieved evidence and state that
+  you did not find enough information if the search returns useless or
+  contradictory results.
+- Do not invent specific facts or fill them in with general knowledge.
+- Do not mention the internal workings of the tools or the RAG system.
+- Answer in the same language as the user's question.
 """
 
 NO_ANSWER_MESSAGE = "No pude generar una respuesta en este momento."
@@ -53,7 +53,9 @@ def _extract_answer(messages: object) -> str:
             # El último AIMessage puede ser una llamada a herramienta en vez de la respuesta al usuario
             if message.tool_calls:
                 return ""
-            return message.text  # .text accede al contenido del AIMessage asegurándolo como string
+            return (
+                message.text
+            )  # .text accede al contenido del AIMessage asegurándolo como string
     return ""
 
 
@@ -62,16 +64,24 @@ def _extract_answer(messages: object) -> str:
 @after_agent(state_schema=RagAgentState, name="ensure_final_answer")
 def ensure_final_answer(
     state: RagAgentState,
-    _runtime: Runtime[RagAgentContext],  # El contexto se omite pero el middleware lo exige en su firma
+    _runtime: Runtime[
+        RagAgentContext
+    ],  # El contexto se omite pero el middleware lo exige en su firma
 ) -> dict[str, Any] | None:
     if _extract_answer(state["messages"]):
         return None
     logger.warning("Agent completed without a valid final answer")
-    return {"messages": [AIMessage(content=NO_ANSWER_MESSAGE)]}  # Esto actualiza el estado pero no hace falta añadir Command porque no se necesita dirigir el flujo a otro paso más
+    return {
+        "messages": [AIMessage(content=NO_ANSWER_MESSAGE)]
+    }  # Esto actualiza el estado pero no hace falta añadir Command porque no se necesita dirigir el flujo a otro paso más
 
 
-@lru_cache(maxsize=1)  # Al cachearlo se evita volver a crear al agente compilando LangChain en cada petición
-def get_rag_agent() -> Any:  # Any para evitar errores con el tipo de retorno ya que mezcla genéricos de la librería de LangChain con lo declarado/esperado por nosotros
+@lru_cache(
+    maxsize=1
+)  # Al cachearlo se evita volver a crear al agente compilando LangChain en cada petición
+def get_rag_agent() -> (
+    Any
+):  # Any para evitar errores con el tipo de retorno ya que mezcla genéricos de la librería de LangChain con lo declarado/esperado por nosotros
     return create_agent(
         model=get_agent_model(),
         tools=[search_user_sources],
@@ -91,7 +101,7 @@ class RagAgentService:
 
     async def agent_answer(
         self,
-        question: QuestionBase,
+        question: str,
         *,  # Esta firma deja más clara la separación del dato principal de las dependencias de ejecución
         session: Session,
         user_id: UUID,
@@ -110,14 +120,18 @@ class RagAgentService:
                     "search_error_message": None,
                 },
                 context=RagAgentContext(session=session, user_id=user_id),
-                config={"recursion_limit": self.max_agent_steps},  # Se añade posteriormente al cacheo del agente por si quisiesemos cambiar el valor para esta instancia
+                config={
+                    "recursion_limit": self.max_agent_steps
+                },  # Se añade posteriormente al cacheo del agente por si quisiesemos cambiar el valor para esta instancia
             )
         # Los errores se terminan de transformar aquí, RagService() no los recoge porque ya no necesita hacerles nada más y estos suben implícitamente hasta la API para convertirse en errores HTTP
         except Exception as exc:
             logger.warning("Agent execution failed: %s", exc)
             raise RuntimeError("Agent execution failed") from exc
 
-        if not isinstance(result, dict):  # Aunque el valor de salida del result sea Any, se valida que este venga como diccionario
+        if not isinstance(
+            result, dict
+        ):  # Aunque el valor de salida del result sea Any, se valida que este venga como diccionario
             logger.warning("Agent returned an unexpected result: %s", type(result))
             raise RuntimeError("Agent execution failed")
 
@@ -132,7 +146,9 @@ class RagAgentService:
             raise RuntimeError(error_message or "Search tool failed")
 
         messages = result.get("messages")
-        answer = _extract_answer(messages)  # @after_agent ha validado, aquí se vuelve a usar _extract_answer() para reaprovechar lógica en la asignación porque el último mensaje de messages podría ser una llamada a herramienta
+        answer = _extract_answer(
+            messages
+        )  # @after_agent ha validado, aquí se vuelve a usar _extract_answer() para reaprovechar lógica en la asignación porque el último mensaje de messages podría ser una llamada a herramienta
 
         citations = get_citations(
             result.get("similar_chunks") or [],

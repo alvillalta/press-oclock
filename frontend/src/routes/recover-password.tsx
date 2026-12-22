@@ -1,10 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import {
-  createFileRoute,
-  Link as RouterLink,
-  redirect,
-} from "@tanstack/react-router"
+import { createFileRoute, Link as RouterLink } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -25,24 +21,17 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({
-  email: z.email(),
+  email: z.email({ message: "Email no válido" }),
 })
 
 type FormData = z.infer<typeof formSchema>
 
 export const Route = createFileRoute("/recover-password")({
   component: RecoverPassword,
-  beforeLoad: async () => {
-    if (isLoggedIn()) {
-      throw redirect({
-        to: "/",
-      })
-    }
-  },
   head: () => ({
     meta: [
       {
-        title: "Recover Password - Press O'clock",
+        title: "Recuperar contraseña - Press O'Clock",
       },
     ],
   }),
@@ -66,7 +55,9 @@ function RecoverPassword() {
   const mutation = useMutation({
     mutationFn: recoverPassword,
     onSuccess: () => {
-      showSuccessToast("Password recovery email sent successfully")
+      showSuccessToast(
+        "Te hemos enviado un correo para recuperar la contraseña",
+      )
       form.reset()
     },
     onError: handleError.bind(showErrorToast),
@@ -85,7 +76,7 @@ function RecoverPassword() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Password Recovery</h1>
+            <h1 className="text-2xl font-medium">Recuperar contraseña</h1>
           </div>
 
           <div className="grid gap-4">
@@ -94,14 +85,17 @@ function RecoverPassword() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>
+                    Email
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="email-input"
-                      placeholder="user@example.com"
-                      type="email"
-                      {...field}
-                    />
+                    <Input type="email" aria-required={true} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -113,14 +107,18 @@ function RecoverPassword() {
               className="w-full"
               loading={mutation.isPending}
             >
-              Continue
+              Continuar
             </LoadingButton>
           </div>
 
           <div className="text-center text-sm">
-            Remember your password?{" "}
-            <RouterLink to="/login" className="underline underline-offset-4">
-              Log in
+            ¿Has recordado tu contraseña?{" "}
+            {/* Se llega desde el login o, con sesión, desde Ajustes: se vuelve al mismo sitio */}
+            <RouterLink
+              to={isLoggedIn() ? "/settings" : "/login"}
+              className="underline underline-offset-4"
+            >
+              {isLoggedIn() ? "Vuelve a Ajustes" : "Inicia sesión"}
             </RouterLink>
           </div>
         </form>

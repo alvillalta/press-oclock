@@ -1,13 +1,13 @@
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.integrations.openai_client import get_embeddings_model
-from app.models import ChunkBase, ChunkCreate, QuestionBase, QuestionEmbedding
+from app.models import ChunkBase, ChunkCreate, QuestionEmbedding
 
 logger = get_logger(__name__)
 
 
 # Levanta el error si el proveedor de embeddings respondió algo que no cumple el contrato que espera la aplicación (dimensiones o cantidad de chunks desfasada)
-# Se tiene que declarar aparte porque no hay un error tipificado para ello 
+# Se tiene que declarar aparte porque no hay un error tipificado para ello
 class EmbeddingResponseError(ValueError):
     """Respuesta de embeddings incompatible con la configuración esperada."""
 
@@ -51,7 +51,9 @@ class EmbeddingService:
 
             if len(batch) != len(embeddings):
                 # embeddings es la lista de vectores que devuelve el LLM por cada por cada chunk del lote
-                raise EmbeddingResponseError("Mismatch between number of chunks and embeddings returned")
+                raise EmbeddingResponseError(
+                    "Mismatch between number of chunks and embeddings returned"
+                )
 
             for chunk, chunk_embedding in zip(batch, embeddings, strict=True):
                 embedding = _validate_embedding_dimensions(chunk_embedding)
@@ -62,7 +64,7 @@ class EmbeddingService:
                 else:
                     if len(chunk.content) <= self.overlaped_characters:
                         continue
-                    chunk_content_to_store = chunk.content[self.overlaped_characters:]
+                    chunk_content_to_store = chunk.content[self.overlaped_characters :]
                 if not chunk_content_to_store.strip():
                     continue
 
@@ -76,9 +78,7 @@ class EmbeddingService:
 
         return results
 
-    async def generate_question_embedding(
-        self, question: QuestionBase
-    ) -> QuestionEmbedding:
+    async def generate_question_embedding(self, question: str) -> QuestionEmbedding:
         """
         Crea un embedding para una pregunta.
         """

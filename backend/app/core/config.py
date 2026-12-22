@@ -1,3 +1,4 @@
+import os
 import uuid
 import warnings
 from typing import Annotated, Any, Literal, Self
@@ -28,7 +29,8 @@ class Settings(BaseSettings):
     PROJECT_NAME: str
     model_config = SettingsConfigDict(
         # Use top level .env file (one level above ./backend/)
-        env_file="../.env",
+        # Los tests indican su propio fichero para no cargar nunca el .env real
+        env_file=os.environ.get("TEST_ENV_FILE", "../.env"),
         env_ignore_empty=True,
         extra="ignore",
     )
@@ -37,7 +39,8 @@ class Settings(BaseSettings):
     # 60 minutes * 24 hours * 8 days = 8 days
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     FRONTEND_HOST: str = "http://localhost:5173"
-    ENVIRONMENT: Literal["local", "staging", "production"] = "local"
+    # Sin valor por defecto: "local" monta las rutas /private sin autenticación, así que un despliegue sin la variable debe fallar al arrancar
+    ENVIRONMENT: Literal["local", "staging", "production"]
     SENTRY_DSN: HttpUrl | None = None
 
     BACKEND_CORS_ORIGINS: Annotated[
@@ -57,11 +60,11 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str = ""
     POSTGRES_DB: str = ""
-    SUPABASE_DATABASE_URL: str | None = None
+    SUPABASE_DATABASE_URL: PostgresDsn | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
+    def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:  # Espera una URL de Postgres
         if self.SUPABASE_DATABASE_URL:
             return self.SUPABASE_DATABASE_URL
         return PostgresDsn.build(
@@ -91,8 +94,7 @@ class Settings(BaseSettings):
 
     EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48
 
-    @computed_field  # type: ignore[prop-decorator]
-    @property
+    @property  # Convierte un método en un atributo: la función se ejecuta cada vez que se lee
     def emails_enabled(self) -> bool:
         return bool(self.SMTP_HOST and self.EMAILS_FROM_EMAIL)
 
@@ -115,8 +117,10 @@ class Settings(BaseSettings):
     SUPABASE_STORAGE_BUCKET: str = "mail-attachments"
 
     OPENAI_API_KEY: str
-    EMBEDDING_DIMENSIONS: int = Field(default=1536, gt=0)  # Las dimensiones tienen que venir aquí para contratos con la base de datos, validaciones, etc. que son sensibles a sí algún día se cambia el valor 
-    
+    EMBEDDING_DIMENSIONS: int = Field(
+        default=1536, gt=0
+    )  # Las dimensiones tienen que venir aquí para contratos con la base de datos, validaciones, etc. que son sensibles a sí algún día se cambia el valor
+
     TYPESAFE_API_KEY: str
 
     # Validaciones

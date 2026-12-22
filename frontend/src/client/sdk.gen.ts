@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, GetMailAttachmentSignedUrlData, GetMailAttachmentSignedUrlResponse, ReadMailAttachmentTextData, ReadMailAttachmentTextResponse, PrivateCreateUserData, PrivateCreateUserResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, MailsReadMailsData, MailsReadMailsResponse, IngestMailData, IngestMailResponse, MailsReadMailData, MailsReadMailResponse, MailsDeleteMailData, MailsDeleteMailResponse, MailsReadAttachmentSignedUrlData, MailsReadAttachmentSignedUrlResponse, DeleteMailsData, DeleteMailsResponse, PrivateCreateUserData, PrivateCreateUserResponse, PrivateCreateMailData, PrivateCreateMailResponse, PrivateCreateQuestionData, PrivateCreateQuestionResponse, QuestionsReadQuestionsData, QuestionsReadQuestionsResponse, QuestionsCreateQuestionData, QuestionsCreateQuestionResponse, QuestionsReadQuestionData, QuestionsReadQuestionResponse, QuestionsDeleteQuestionData, QuestionsDeleteQuestionResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class LoginService {
     /**
@@ -79,37 +79,16 @@ export class LoginService {
             }
         });
     }
-    
-    /**
-     * Recover Password Html Content
-     * HTML Content for Password Recovery
-     * @param data The data for the request.
-     * @param data.email
-     * @returns string Successful Response
-     * @throws ApiError
-     */
-    public static recoverPasswordHtmlContent(data: LoginRecoverPasswordHtmlContentData): CancelablePromise<LoginRecoverPasswordHtmlContentResponse> {
-        return __request(OpenAPI, {
-            method: 'POST',
-            url: '/api/password-recovery-html-content/{email}',
-            path: {
-                email: data.email
-            },
-            errors: {
-                422: 'Validation Error'
-            }
-        });
-    }
 }
 
 export class MailsService {
     /**
      * Read Mails
-     * Trae una lista de correos y un booleano para indicar si tienen adjuntos
+     * Trae una página de correos y el total de unidades
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
-     * @returns MailPublic Successful Response
+     * @returns MailsPublic Successful Response
      * @throws ApiError
      */
     public static readMails(data: MailsReadMailsData = {}): CancelablePromise<MailsReadMailsResponse> {
@@ -200,7 +179,7 @@ export class MailsService {
      * @returns AttachmentSignedUrl Successful Response
      * @throws ApiError
      */
-    public static getMailAttachmentSignedUrl(data: GetMailAttachmentSignedUrlData): CancelablePromise<GetMailAttachmentSignedUrlResponse> {
+    public static readAttachmentSignedUrl(data: MailsReadAttachmentSignedUrlData): CancelablePromise<MailsReadAttachmentSignedUrlResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/mails/{mail_id}/attachments/{attachment_id}/signed-url',
@@ -218,21 +197,19 @@ export class MailsService {
     }
     
     /**
-     * Read Text Attachment
+     * Delete Mails
+     * Borra varios correos a la vez: o se borran todos o ninguno.
      * @param data The data for the request.
-     * @param data.mailId
-     * @param data.attachmentId
-     * @returns string Successful Response
+     * @param data.requestBody
+     * @returns Message Successful Response
      * @throws ApiError
      */
-    public static readMailAttachmentText(data: ReadMailAttachmentTextData): CancelablePromise<ReadMailAttachmentTextResponse> {
+    public static deleteMails(data: DeleteMailsData): CancelablePromise<DeleteMailsResponse> {
         return __request(OpenAPI, {
-            method: 'GET',
-            url: '/api/mails/{mail_id}/attachments/{attachment_id}/text',
-            path: {
-                mail_id: data.mailId,
-                attachment_id: data.attachmentId
-            },
+            method: 'POST',
+            url: '/api/mails/delete',
+            body: data.requestBody,
+            mediaType: 'application/json',
             errors: {
                 422: 'Validation Error'
             }
@@ -260,6 +237,46 @@ export class PrivateService {
             }
         });
     }
+    
+    /**
+     * Create Mail
+     * Crea un correo ya procesado y sus adjuntos sin pasar por la ingesta, para sembrar los tests e2e.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns MailPublic Successful Response
+     * @throws ApiError
+     */
+    public static createMail(data: PrivateCreateMailData): CancelablePromise<PrivateCreateMailResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/private/mails/',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Create Question
+     * Crea una pregunta ya respondida sin pasar por el RAG, para sembrar los tests e2e.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns QuestionPublic Successful Response
+     * @throws ApiError
+     */
+    public static createQuestion(data: PrivateCreateQuestionData): CancelablePromise<PrivateCreateQuestionResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/private/questions/',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
 }
 
 export class QuestionsService {
@@ -269,7 +286,7 @@ export class QuestionsService {
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
-     * @returns QuestionPublic Successful Response
+     * @returns QuestionsPublic Successful Response
      * @throws ApiError
      */
     public static readQuestions(data: QuestionsReadQuestionsData = {}): CancelablePromise<QuestionsReadQuestionsResponse> {
@@ -290,7 +307,7 @@ export class QuestionsService {
      * Create Question
      * Answer a question using the RAG system.
      * @param data The data for the request.
-     * @param data.questionIn
+     * @param data.requestBody
      * @returns QuestionPublic Successful Response
      * @throws ApiError
      */
@@ -298,9 +315,8 @@ export class QuestionsService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/questions/',
-            query: {
-                question_in: data.questionIn
-            },
+            body: data.requestBody,
+            mediaType: 'application/json',
             errors: {
                 422: 'Validation Error'
             }

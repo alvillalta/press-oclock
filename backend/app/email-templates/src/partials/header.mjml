@@ -1,0 +1,5 @@
+<mj-section padding="40px 0 24px">
+  <mj-column>
+    <mj-image src="cid:imagotipo.png" alt="{{ project_name }}" width="220px" padding="0" />
+  </mj-column>
+</mj-section>

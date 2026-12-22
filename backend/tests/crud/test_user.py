@@ -14,7 +14,9 @@ def test_create_user(db: Session) -> None:
     user_in = UserCreate(email=email, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     assert user.email == email
-    assert hasattr(user, "hashed_password")
+    assert user.hashed_password != password
+    verified, _ = verify_password(password, user.hashed_password)
+    assert verified
 
 
 def test_authenticate_user(db: Session) -> None:
@@ -83,11 +85,8 @@ def test_update_user(db: Session) -> None:
     user_in = UserCreate(email=email, password=password, is_superuser=True)
     user = crud.create_user(session=db, user_create=user_in)
     new_password = random_lower_string()
-    user_in_update = UserUpdate(
-        email=email, password=new_password, is_superuser=True
-    )
-    if user.id is not None:
-        crud.update_user(session=db, db_user=user, user_in=user_in_update)
+    user_in_update = UserUpdate(password=new_password, is_superuser=True)
+    crud.update_user(session=db, db_user=user, user_in=user_in_update)
     user_2 = db.get(User, user.id)
     assert user_2
     assert user.email == user_2.email
@@ -103,46 +102,43 @@ def test_update_user_without_password_preserves_existing_password(db: Session) -
         user_create=UserCreate(email=email, password=password),
     )
     existing_hash = user.hashed_password
-    user_update = UserUpdate(email=email, full_name="Updated name")
+    user_update = UserUpdate(first_name="Updated", last_name="Name")
 
     updated_user = crud.update_user(session=db, db_user=user, user_in=user_update)
 
-    assert updated_user.full_name == "Updated name"
+    assert updated_user.first_name == "Updated"
+    assert updated_user.last_name == "Name"
     assert updated_user.hashed_password == existing_hash
 
 
 def test_authenticate_user_with_bcrypt_upgrades_to_argon2(db: Session) -> None:
-    """Test that a user with bcrypt password hash gets upgraded to argon2 on login."""
     email = random_email()
     password = random_lower_string()
 
-    # Create a bcrypt hash directly (simulating legacy password)
+    # Hash bcrypt creado a mano: simula una contraseña guardada antes del paso a argon2
     bcrypt_hasher = BcryptHasher()
     bcrypt_hash = bcrypt_hasher.hash(password)
-    assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
+    assert bcrypt_hash.startswith("$2")  # Los hashes de bcrypt empiezan por $2
 
-    # Create user with bcrypt hash directly in the database
     user = User(email=email, hashed_password=bcrypt_hash)
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    # Verify the hash is bcrypt before authentication
     assert user.hashed_password.startswith("$2")
 
-    # Authenticate - this should upgrade the hash to argon2
+    # authenticate migra el hash a argon2 al validar la contraseña
     authenticated_user = crud.authenticate(session=db, email=email, password=password)
     assert authenticated_user
     assert authenticated_user.email == email
 
     db.refresh(authenticated_user)
 
-    # Verify the hash was upgraded to argon2
     assert authenticated_user.hashed_password.startswith("$argon2")
 
     verified, updated_hash = verify_password(
         password, authenticated_user.hashed_password
     )
     assert verified
-    # Should not need another update since it's already argon2
+    # Al ser ya argon2, la siguiente verificación no pide volver a actualizarlo
     assert updated_hash is None

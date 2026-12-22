@@ -2,34 +2,43 @@ import { expect, type Page } from "@playwright/test"
 
 export async function signUpNewUser(
   page: Page,
-  name: string,
+  firstName: string,
+  lastName: string,
   email: string,
   password: string,
 ) {
   await page.goto("/signup")
 
-  await page.getByTestId("full-name-input").fill(name)
-  await page.getByTestId("email-input").fill(email)
-  await page.getByTestId("password-input").fill(password)
-  await page.getByTestId("confirm-password-input").fill(password)
-  await page.getByRole("button", { name: "Sign Up" }).click()
-  await page.goto("/login")
+  // exact: "Nombre" no debe coincidir con otras etiquetas que lo contengan
+  await page.getByLabel("Nombre", { exact: true }).fill(firstName)
+  await page.getByLabel("Apellidos").fill(lastName)
+  await page.getByLabel("Email").fill(email)
+  // La etiqueta lleva un "*" que getByLabel lee, así que exact ya no sirve. Anclarla al inicio evita
+  // coger también "Confirmar contraseña" y el botón "Mostrar contraseña"
+  await page.getByLabel(/^Contraseña/).fill(password)
+  await page.getByLabel("Confirmar contraseña").fill(password)
+  await page.getByRole("button", { name: "Registrarse" }).click()
+  // La app redirige a /login solo cuando el registro termina bien: navegar antes cortaría la petición
+  await page.waitForURL("/login")
 }
 
 export async function logInUser(page: Page, email: string, password: string) {
   await page.goto("/login")
 
-  await page.getByTestId("email-input").fill(email)
-  await page.getByTestId("password-input").fill(password)
-  await page.getByRole("button", { name: "Log In" }).click()
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel(/^Contraseña/).fill(password)
+  await page.getByRole("button", { name: "Iniciar sesión" }).click()
   await page.waitForURL("/")
   await expect(
-    page.getByText("Welcome back, nice to see you again!"),
+    page.getByRole("heading", {
+      name: "Pregunta a tus correos",
+    }),
   ).toBeVisible()
 }
 
 export async function logOutUser(page: Page) {
+  // El nombre accesible del botón es el nombre y el email del usuario, que cambian en cada test
   await page.getByTestId("user-menu").click()
-  await page.getByRole("menuitem", { name: "Log out" }).click()
-  await page.goto("/login")
+  await page.getByRole("menuitem", { name: "Cerrar sesión" }).click()
+  await page.waitForURL("/login")
 }

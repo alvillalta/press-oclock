@@ -1,18 +1,21 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlmodel import col, func, select
 
 from app import crud
 from app.api.deps import (
     CurrentUser,
+    LimitParam,
     SessionDep,
+    SkipParam,
     get_current_active_superuser,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models import (
+    MAX_PAGE_SIZE,
     Message,
     UpdatePassword,
     User,
@@ -24,7 +27,11 @@ from app.models import (
     UserUpdateMe,
 )
 from app.services.storage_cleanup_service import StorageCleanupService
-from app.utils import generate_new_account_email, send_email
+from app.utils import (
+    generate_new_account_email,
+    generate_welcome_email,
+    send_email,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -34,7 +41,9 @@ router = APIRouter(prefix="/users", tags=["users"])
     dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep, skip: SkipParam = 0, limit: LimitParam = MAX_PAGE_SIZE
+) -> Any:
     """
     Retrieve users.
     """
@@ -43,7 +52,12 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
     count = session.exec(count_statement).one()
 
     statement = (
-        select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)
+        select(User)
+        .order_by(
+            col(User.created_at).desc(), col(User.id).desc()
+        )  # El id desempata fechas iguales
+        .offset(skip)
+        .limit(limit)
     )
     users = session.exec(statement).all()
 
@@ -54,7 +68,9 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
 @router.post(
     "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
 )
-def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
+def create_user(
+    *, session: SessionDep, user_in: UserCreate, background_tasks: BackgroundTasks
+) -> Any:
     """
     Create new user.
     """
@@ -62,15 +78,19 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
     if user:
         raise HTTPException(
             status_code=400,
-            detail="The user with this email already exists in the system.",
+            detail="Ya existe un usuario con este email",
         )
 
     user = crud.create_user(session=session, user_create=user_in)
-    if settings.emails_enabled and user_in.email:
+    if settings.emails_enabled:
         email_data = generate_new_account_email(
-            email_to=user_in.email, username=user_in.email, password=user_in.password
+            email_to=user_in.email,
+            first_name=user_in.first_name,
+            username=user_in.email,
+            password=user_in.password,
         )
-        send_email(
+        background_tasks.add_task(
+            send_email,
             email_to=user_in.email,
             subject=email_data.subject,
             html_content=email_data.html_content,
@@ -85,13 +105,6 @@ def update_user_me(
     """
     Update own user.
     """
-
-    if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
-        if existing_user and existing_user.id != current_user.id:
-            raise HTTPException(
-                status_code=409, detail="User with this email already exists"
-            )
     user_data = user_in.model_dump(exclude_unset=True)
     current_user.sqlmodel_update(user_data)
     session.add(current_user)
@@ -109,16 +122,16 @@ def update_password_me(
     """
     verified, _ = verify_password(body.current_password, current_user.hashed_password)
     if not verified:
-        raise HTTPException(status_code=400, detail="Incorrect password")
+        raise HTTPException(status_code=400, detail="Contraseña incorrecta")
     if body.current_password == body.new_password:
         raise HTTPException(
-            status_code=400, detail="New password cannot be the same as the current one"
+            status_code=400, detail="La nueva contraseña no puede ser igual a la actual"
         )
     hashed_password = get_password_hash(body.new_password)
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
-    return Message(message="Password updated successfully")
+    return Message(message="Contraseña actualizada correctamente")
 
 
 @router.get("/me", response_model=UserPublic)
@@ -136,17 +149,19 @@ async def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     """
     if current_user.is_superuser:
         raise HTTPException(
-            status_code=403, detail="Super users are not allowed to delete themselves"
+            status_code=403, detail="Los superusuarios no pueden eliminarse a sí mismos"
         )
     crud.delete_user_mails(session=session, user_id=current_user.id)
     session.delete(current_user)  # Question se borra por cascada
     session.commit()
     await StorageCleanupService(session=session).process_pending()
-    return Message(message="User deleted successfully")
+    return Message(message="Usuario eliminado correctamente")
 
 
 @router.post("/signup", response_model=UserPublic)
-def register_user(session: SessionDep, user_in: UserRegister) -> Any:
+def register_user(
+    session: SessionDep, user_in: UserRegister, background_tasks: BackgroundTasks
+) -> Any:
     """
     Create new user without the need to be logged in.
     """
@@ -154,10 +169,18 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     if user:
         raise HTTPException(
             status_code=400,
-            detail="The user with this email already exists in the system",
+            detail="Ya existe un usuario con este email",
         )
     user_create = UserCreate.model_validate(user_in)
     user = crud.create_user(session=session, user_create=user_create)
+    if settings.emails_enabled:
+        email_data = generate_welcome_email(first_name=user.first_name)
+        background_tasks.add_task(
+            send_email,
+            email_to=user.email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
     return user
 
 
@@ -174,10 +197,10 @@ def read_user_by_id(
     if not current_user.is_superuser:
         raise HTTPException(
             status_code=403,
-            detail="The user doesn't have enough privileges",
+            detail="El usuario no tiene suficientes privilegios",
         )
     if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return user
 
 
@@ -200,14 +223,8 @@ def update_user(
     if not db_user:
         raise HTTPException(
             status_code=404,
-            detail="The user with this id does not exist in the system",
+            detail="No existe ningún usuario con ese id",
         )
-    if user_in.email:
-        existing_user = crud.get_user_by_email(session=session, email=user_in.email)
-        if existing_user and existing_user.id != user_id:
-            raise HTTPException(
-                status_code=409, detail="User with this email already exists"
-            )
 
     db_user = crud.update_user(session=session, db_user=db_user, user_in=user_in)
     return db_user
@@ -222,13 +239,13 @@ async def delete_user(
     """
     user = session.get(User, user_id)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     if user == current_user:
         raise HTTPException(
-            status_code=403, detail="Super users are not allowed to delete themselves"
+            status_code=403, detail="Los superusuarios no pueden eliminarse a sí mismos"
         )
     crud.delete_user_mails(session=session, user_id=user_id)
     session.delete(user)  # Question se borra por cascada
     session.commit()
     await StorageCleanupService(session=session).process_pending()
-    return Message(message="User deleted successfully")
+    return Message(message="Usuario eliminado correctamente")

@@ -21,7 +21,7 @@ This project is based on the [Full Stack FastAPI Template](https://github.com/fa
 
 ## Demo
 
-This demo shows the main **Press O'clock** application behavior.
+This demo shows the main **Press O'Clock** application behavior.
 
 ### Preview
 
@@ -67,7 +67,6 @@ This demo shows the main **Press O'clock** application behavior.
 - **Comprehensive testing** with Pytest (backend) and Playwright (E2E)
 - **Database migrations** using Alembic
 - **CI/CD automation** with GitHub Actions
-- **Dark mode support** with Tailwind CSS
 - **Pre-configured development tools** with linting, formatting, and type checking
 
 ---
@@ -149,7 +148,6 @@ press-oclock/
 │   │   ├── models.py               # SQLModel models (User, Source, Mail, Attachment, Chunk, Question)
 │   │   ├── initial_data.py         # Database seeding logic
 │   │   ├── backend_pre_start.py    # Waits for the database before migrations
-│   │   ├── tests_pre_start.py      # Waits for the database before running tests
 │   │   ├── cleanup_mail_ingestions.py # Scheduled cleanup of expired staged uploads
 │   │   ├── utils.py                # Utility functions (emails, tokens)
 │   │   │
@@ -229,8 +227,7 @@ press-oclock/
 │   │   ├── format.sh               # Code formatting script
 │   │   ├── lint.sh                 # Linting script
 │   │   ├── test.sh                 # Run tests
-│   │   ├── prestart.sh             # Pre-startup setup
-│   │   └── tests-start.sh          # Start tests in docker
+│   │   └── prestart.sh             # Pre-startup setup
 │   │
 │   ├── Dockerfile                  # Container image for backend
 │   ├── pyproject.toml              # Python project configuration
@@ -270,7 +267,6 @@ press-oclock/
 │   │
 │   ├── tests/
 │   │   ├── admin.spec.ts           # Admin feature tests
-│   │   ├── auth.setup.ts           # Authentication setup
 │   │   ├── login.spec.ts           # Login tests
 │   │   ├── sign-up.spec.ts         # Sign-up tests
 │   │   ├── user-settings.spec.ts   # User settings tests
@@ -290,8 +286,7 @@ press-oclock/
 │   └── README.md
 │
 ├── scripts/
-│   ├── test-local.sh               # Local testing script
-│   ├── test.sh                     # Docker testing script
+│   ├── test.sh                     # Run backend tests against the test database
 │   └── generate-client.sh          # Generate TypeScript client
 │
 ├── .github/workflows/              # CI/CD (tests, lint, deploy)
@@ -464,7 +459,7 @@ DOCKER_IMAGE_FRONTEND=frontend
 
 The following variables are **required** — the app will not start without them: `SECRET_KEY`, `PROJECT_NAME`, `POSTGRES_SERVER`, `POSTGRES_USER`, `FIRST_SUPERUSER`, `FIRST_SUPERUSER_PASSWORD`, `MAKE_API_KEY`, `MAIL_WEBHOOK_USER_ID`, `OPENAI_API_KEY` and `TYPESAFE_API_KEY`. `MAIL_WEBHOOK_USER_ID` must be a valid UUID and should reference an existing user, since incoming mails are attributed to it. The API prefix (`/api`) and token/email-reset expirations have safe defaults.
 
-OpenAI model names, temperature, retries and timeouts are constants in `backend/app/integrations/openai_client.py`. The TypeSafe model and timeout are constants in `backend/app/integrations/typesafe_client.py`. Mail triage thresholds and body limits are defined in `backend/app/triage/triage_policy.py` and `backend/app/services/mail_triage_service.py`. `EMBEDDING_DIMENSIONS` defaults to `1536` in `backend/app/core/config.py` because it is part of the pgvector schema; changing it requires a database migration and re-embedding stored chunks.
+OpenAI model names, retries and timeouts are constants in `backend/app/integrations/openai_client.py`. The TypeSafe model and timeout are constants in `backend/app/integrations/typesafe_client.py`. Mail triage thresholds and body limits are defined in `backend/app/triage/triage_policy.py` and `backend/app/services/mail_triage_service.py`. `EMBEDDING_DIMENSIONS` defaults to `1536` in `backend/app/core/config.py` because it is part of the pgvector schema; changing it requires a database migration and re-embedding stored chunks.
 
 Email attachment ingestion additionally requires a private Supabase Storage bucket matching `SUPABASE_STORAGE_BUCKET`. Keep `SUPABASE_STORAGE_KEY` on the backend only. Expired staged uploads and pending Storage deletions can be cleaned by scheduling `python -m app.cleanup_mail_ingestions` from the backend directory.
 

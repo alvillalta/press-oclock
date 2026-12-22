@@ -1,11 +1,18 @@
-<mjml>
-  <mj-body background-color="#fafbfc">
-    <mj-section background-color="#fff" padding="40px 20px">
-      <mj-column vertical-align="middle" width="100%">
-        <mj-text align="center" padding="35px" font-size="20px" font-family="Arial, Helvetica, sans-serif" color="#333">{{ project_name }}</mj-text>
-        <mj-text align="center" font-size="16px" padding-left="25px" padding-right="25px" font-family=", sans-serif" color="#555"><span>Test email for: {{ email }}</span></mj-text>
-        <mj-divider border-color="#ccc" border-width="2px"></mj-divider>
-      </mj-column>
-    </mj-section>
+<mjml lang="es">
+  <mj-head>
+    <mj-title>Correo de prueba</mj-title>
+    <mj-include path="./partials/head.mjml" />
+  </mj-head>
+  <mj-body>
+    <mj-include path="./partials/header.mjml" />
+    <mj-wrapper>
+      <mj-section mj-class="card">
+        <mj-column>
+          <mj-text mj-class="title"><h1 style="margin:0;font-size:inherit;font-weight:inherit;">Correo de prueba</h1></mj-text>
+          <mj-text>Este es un correo de prueba para {{ email }}. Si lo has recibido, el envío de correos funciona.</mj-text>
+        </mj-column>
+      </mj-section>
+    </mj-wrapper>
+    <mj-include path="./partials/footer.mjml" />
   </mj-body>
 </mjml>

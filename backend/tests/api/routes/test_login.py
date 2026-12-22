@@ -46,37 +46,74 @@ def test_use_access_token(
     assert "email" in result
 
 
+def test_use_invalid_access_token(client: TestClient) -> None:
+    r = client.post(
+        f"{settings.API_STR}/login/test-token",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+    assert r.status_code == 401
+    assert r.headers["WWW-Authenticate"] == "Bearer"
+
+
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
+    email = settings.EMAIL_TEST_USER
+    # Se parchea donde la ruta lo importa: parchear app.utils.send_email no la afectaría
     with (
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("app.api.routes.login.send_email") as send_email,
     ):
-        email = "test@example.com"
         r = client.post(
             f"{settings.API_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
         )
-        assert r.status_code == 200
-        assert r.json() == {
-            "message": "If that email is registered, we sent a password recovery link"
-        }
+
+    assert r.status_code == 200
+    assert r.json() == {
+        "message": "Si ese email está registrado, te hemos enviado un enlace para recuperar la contraseña"
+    }
+    send_email.assert_called_once()
+    assert send_email.call_args.kwargs["email_to"] == email
+    assert "/reset-password?token=" in send_email.call_args.kwargs["html_content"]
 
 
-def test_recovery_password_user_not_exits(
+def test_recovery_password_user_not_exists(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
-    r = client.post(
-        f"{settings.API_STR}/password-recovery/{email}",
-        headers=normal_user_token_headers,
-    )
-    # Should return 200 with generic message to prevent email enumeration attacks
+    with (
+        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
+        r = client.post(
+            f"{settings.API_STR}/password-recovery/{email}",
+            headers=normal_user_token_headers,
+        )
+
+    # Mismo 200 y mismo mensaje que si existiera, para no revelar qué emails están registrados
     assert r.status_code == 200
     assert r.json() == {
-        "message": "If that email is registered, we sent a password recovery link"
+        "message": "Si ese email está registrado, te hemos enviado un enlace para recuperar la contraseña"
     }
+    send_email.assert_not_called()
+
+
+def test_recovery_password_emails_disabled(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    email = settings.EMAIL_TEST_USER
+    with (
+        patch("app.core.config.settings.SMTP_HOST", None),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
+        r = client.post(
+            f"{settings.API_STR}/password-recovery/{email}",
+            headers=normal_user_token_headers,
+        )
+
+    assert r.status_code == 503
+    send_email.assert_not_called()
 
 
 def test_reset_password(client: TestClient, db: Session) -> None:
@@ -86,7 +123,8 @@ def test_reset_password(client: TestClient, db: Session) -> None:
 
     user_create = UserCreate(
         email=email,
-        full_name="Test User",
+        first_name="Test",
+        last_name="User",
         password=password,
         is_active=True,
         is_superuser=False,
@@ -103,7 +141,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     )
 
     assert r.status_code == 200
-    assert r.json() == {"message": "Password updated successfully"}
+    assert r.json() == {"message": "Contraseña actualizada correctamente"}
 
     db.refresh(user)
     verified, _ = verify_password(new_password, user.hashed_password)
@@ -123,20 +161,19 @@ def test_reset_password_invalid_token(
 
     assert "detail" in response
     assert r.status_code == 400
-    assert response["detail"] == "Invalid token"
+    assert response["detail"] == "Token no válido"
 
 
 def test_login_with_bcrypt_password_upgrades_to_argon2(
     client: TestClient, db: Session
 ) -> None:
-    """Test that logging in with a bcrypt password hash upgrades it to argon2."""
     email = random_email()
     password = random_lower_string()
 
-    # Create a bcrypt hash directly (simulating legacy password)
+    # Hash bcrypt creado a mano: simula una contraseña guardada antes del paso a argon2
     bcrypt_hasher = BcryptHasher()
     bcrypt_hash = bcrypt_hasher.hash(password)
-    assert bcrypt_hash.startswith("$2")  # bcrypt hashes start with $2
+    assert bcrypt_hash.startswith("$2")  # Los hashes de bcrypt empiezan por $2
 
     user = User(email=email, hashed_password=bcrypt_hash, is_active=True)
     db.add(user)
@@ -153,25 +190,22 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
 
     db.refresh(user)
 
-    # Verify the hash was upgraded to argon2
     assert user.hashed_password.startswith("$argon2")
 
     verified, updated_hash = verify_password(password, user.hashed_password)
     assert verified
-    # Should not need another update since it's already argon2
+    # Al ser ya argon2, la siguiente verificación no pide volver a actualizarlo
     assert updated_hash is None
 
 
 def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) -> None:
-    """Test that logging in with an argon2 password hash does not update it."""
     email = random_email()
     password = random_lower_string()
 
-    # Create an argon2 hash (current default)
+    # get_password_hash genera argon2, el algoritmo actual
     argon2_hash = get_password_hash(password)
     assert argon2_hash.startswith("$argon2")
 
-    # Create user with argon2 hash
     user = User(email=email, hashed_password=argon2_hash, is_active=True)
     db.add(user)
     db.commit()

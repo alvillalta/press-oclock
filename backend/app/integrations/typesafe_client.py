@@ -59,3 +59,6 @@ class TypeSafeJevClient:
                 if attempt == MAX_ATTEMPTS:
                     raise
                 await asyncio.sleep(RETRY_WAIT_SECONDS * attempt)
+
+        # El bucle siempre devuelve o relanza el último error, pero mypy no lo interpreta en base al valor de MAX_ATTEMPTS y pide poner esto por si acaso como red de seguridad
+        raise RuntimeError("Jev classification did not run")

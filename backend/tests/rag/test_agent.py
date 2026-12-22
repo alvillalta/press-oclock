@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from app import crud
 from app.core.config import settings
+from app.integrations import openai_client
 from app.models import ChunkCreate, Mail
 from app.rag import rag_agent as agent_module
 from app.rag import rag_tools as tools_module
@@ -82,6 +83,7 @@ def install_fake_agent(
         model: object,
         tools: list[Any],
         system_prompt: str,
+        middleware: list[Any],
         context_schema: object,
         state_schema: object,
     ) -> Any:
@@ -100,6 +102,7 @@ def install_fake_agent(
         created["model"] = model
         created["tools"] = tools
         created["system_prompt"] = system_prompt
+        created["middleware"] = middleware
         created["context_schema"] = context_schema
         created["state_schema"] = state_schema
         return FakeAgent()
@@ -136,35 +139,39 @@ def create_mail_with_chunk(db: Session, user_id: UUID, content: str) -> Mail:
     return mail
 
 
-def test_agent_is_created_with_langchain(
+def test_agent_is_compiled_once_with_langchain(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        agent_module,
-        "get_agent_model",
-        lambda: ChatOpenAI(
-            api_key=SecretStr("test-key"),
-            model="gpt-4o-mini",
-        ),
-    )
+    model_calls = 0
 
-    agent = agent_module.get_rag_agent()
+    def get_agent_model() -> ChatOpenAI:
+        nonlocal model_calls
+        model_calls += 1
+        return ChatOpenAI(api_key=SecretStr("test-key"), model="gpt-4o-mini")
 
-    assert agent is not None
+    monkeypatch.setattr(agent_module, "get_agent_model", get_agent_model)
+
+    first_agent = agent_module.get_rag_agent()
+    second_agent = agent_module.get_rag_agent()
+
+    # La caché evita recompilar el grafo de LangChain en cada petición
+    assert first_agent is second_agent
+    assert model_calls == 1
 
 
 def test_agent_model_is_configured_for_tool_calls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-key")
-    agent_module.get_agent_model.cache_clear()
+    openai_client.get_agent_model.cache_clear()
 
     try:
-        model = agent_module.get_agent_model()
+        model = openai_client.get_agent_model()
     finally:
-        agent_module.get_agent_model.cache_clear()
+        openai_client.get_agent_model.cache_clear()
 
-    assert model.temperature == 0.1
+    assert model.model_name == "gpt-6-luna"
+    assert model.temperature is None
     assert model.max_retries == 1
     assert model.request_timeout == 45.0
     assert model.model_kwargs["parallel_tool_calls"] is False
@@ -198,6 +205,7 @@ async def test_agent_answers_directly_without_searching(
     assert response.answer == "4"
     assert response.citations == []
     assert len(created["tools"]) == 1
+    assert created["middleware"] == [agent_module.ensure_final_answer]
     assert created["context_schema"] is RagAgentContext
     assert created["state_schema"] is RagAgentState
 
@@ -277,7 +285,7 @@ async def test_agent_search_builds_citations_from_user_evidence(
     assert "La rueda de prensa del primer usuario fue el martes." in response.answer
     assert len(response.citations) == 1
     assert response.citations[0].source_id == first_mail.source_id
-    assert response.citations[0].details["mail_id"] == first_mail.id
+    assert response.citations[0].details.mail_id == first_mail.id
     assert all(
         citation.source_id != second_mail.source_id for citation in response.citations
     )
@@ -483,8 +491,7 @@ async def test_search_tool_embedding_provider_error_is_propagated(
             state=agent_input,
         )
         assert (
-            update["search_error_code"]
-            == tools_module.SEARCH_ERROR_EMBEDDING_PROVIDER
+            update["search_error_code"] == tools_module.SEARCH_ERROR_EMBEDDING_PROVIDER
         )
         assert update["search_error_message"] == "Question embedding failed"
         state = {**agent_input, **update}

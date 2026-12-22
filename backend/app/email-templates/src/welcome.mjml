@@ -1,0 +1,19 @@
+<mjml lang="es">
+  <mj-head>
+    <mj-title>Tu cuenta está lista</mj-title>
+    <mj-include path="./partials/head.mjml" />
+  </mj-head>
+  <mj-body>
+    <mj-include path="./partials/header.mjml" />
+    <mj-wrapper>
+      <mj-section mj-class="card">
+        <mj-column>
+          <mj-text mj-class="title"><h1 style="margin:0;font-size:inherit;font-weight:inherit;">{% if first_name %}Hola, {{ first_name }}.{% else %}¡Hola!{% endif %}</h1></mj-text>
+          <mj-text>Te damos la bienvenida a {{ project_name }}.</mj-text>
+          <mj-button href="{{ link }}">Inicia sesión</mj-button>
+        </mj-column>
+      </mj-section>
+    </mj-wrapper>
+    <mj-include path="./partials/footer.mjml" />
+  </mj-body>
+</mjml>

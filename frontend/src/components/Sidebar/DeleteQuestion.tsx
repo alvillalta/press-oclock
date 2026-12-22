@@ -1,9 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Trash2 } from "lucide-react"
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 
-import { type QuestionPublic, QuestionsService } from "@/client"
+import { QuestionsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,16 +13,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { LoadingButton } from "@/components/ui/loading-button"
-import { SidebarMenuAction } from "@/components/ui/sidebar"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 interface DeleteQuestionProps {
   id: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
-export function DeleteQuestion({ id }: DeleteQuestionProps) {
-  const [isOpen, setIsOpen] = useState(false)
+// Solo el diálogo de confirmación: se abre desde la papelera de la fila en escritorio o desde el menú
+// de la pulsación larga en móvil (RecentQuestions)
+export function DeleteQuestion({
+  id,
+  open,
+  onOpenChange,
+}: DeleteQuestionProps) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { handleSubmit } = useForm()
@@ -33,10 +37,7 @@ export function DeleteQuestion({ id }: DeleteQuestionProps) {
     mutationFn: () => QuestionsService.deleteQuestion({ id }),
     onSuccess: () => {
       showSuccessToast("La pregunta se eliminó correctamente")
-      setIsOpen(false)
-      queryClient.setQueryData<QuestionPublic[]>(["questions"], (questions) =>
-        questions?.filter((question) => question.id !== id),
-      )
+      onOpenChange(false)
       window.dispatchEvent(new CustomEvent("question-deleted", { detail: id }))
       queryClient.removeQueries({ queryKey: ["question", id], exact: true })
     },
@@ -47,20 +48,7 @@ export function DeleteQuestion({ id }: DeleteQuestionProps) {
   })
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarMenuAction
-        type="button"
-        showOnHover
-        aria-label="Eliminar pregunta"
-        title="Eliminar pregunta"
-        onClick={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          setIsOpen(true)
-        }}
-      >
-        <Trash2 aria-hidden="true" />
-      </SidebarMenuAction>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <form
           onSubmit={handleSubmit(() => {
@@ -68,10 +56,10 @@ export function DeleteQuestion({ id }: DeleteQuestionProps) {
           })}
         >
           <DialogHeader>
-            <DialogTitle>Eliminar pregunta</DialogTitle>
+            <DialogTitle>¿Eliminar pregunta?</DialogTitle>
             <DialogDescription>
-              Esta pregunta se eliminará permanentemente. ¿Estás seguro? No
-              podrás deshacer esta acción.
+              Esta pregunta se eliminará permanentemente. No podrás deshacer
+              esta acción.
             </DialogDescription>
           </DialogHeader>
 

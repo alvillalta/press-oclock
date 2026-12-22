@@ -1,91 +1,59 @@
-import { defineConfig, devices } from '@playwright/test';
-import 'dotenv/config'
+import { defineConfig, devices } from "@playwright/test"
+import {
+  backendPort,
+  backendTestEnvFile,
+  backendUrl,
+  frontendPort,
+  frontendUrl,
+  mailcatcherSmtpPort,
+} from "./tests/config.ts"
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
-  testDir: './tests',
-  /* Run tests in files in parallel */
+  testDir: "./tests",
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: process.env.CI ? 'blob' : 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  // open: "never" porque al fallar el informe bloquearía la terminal y retrasaría la limpieza de test-e2e.sh
+  reporter: process.env.CI ? "blob" : [["html", { open: "never" }]],
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:5173',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    baseURL: frontendUrl,
+    // En local no hay reintentos, así que "on-first-retry" nunca guardaría la traza de un fallo
+    trace: "retain-on-failure",
   },
-
-  /* Configure projects for major browsers */
   projects: [
-    { name: 'setup', testMatch: /.*\.setup\.ts/ },
-
     {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/user.json',
-      },
-      dependencies: ['setup'],
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
     },
-
-    // {
-    //   name: 'firefox',
-    //   use: {
-    //     ...devices['Desktop Firefox'],
-    //     storageState: 'playwright/.auth/user.json',
-    //   },
-    //   dependencies: ['setup'],
-    // },
-
-    // {
-    //   name: 'webkit',
-    //   use: {
-    //     ...devices['Desktop Safari'],
-    //     storageState: 'playwright/.auth/user.json',
-    //   },
-    //   dependencies: ['setup'],
-    // },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
   ],
-
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'bun run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-  },
-});
+  // La base y MailCatcher los levanta scripts/test-e2e.sh con compose.test.yml
+  webServer: [
+    {
+      command: `uv run bash scripts/prestart-e2e.sh && uv run fastapi run app/main.py --host 127.0.0.1 --port ${backendPort}`,
+      cwd: "../backend",
+      url: `${backendUrl}/api/utils/health-check/`,
+      // Reutilizar un servidor ajeno saltaría prestart-e2e.sh, con el guard de la base de pruebas y las migraciones
+      reuseExistingServer: false,
+      env: {
+        TEST_ENV_FILE: backendTestEnvFile,
+        // El CLI de fastapi imprime un emoji pero Python no puede representarlo, por eso se sustituye por un PYTHONUTF8=1
+        PYTHONUTF8: "1",
+        // Las variables del proceso tienen prioridad sobre test.env; vacía se ignora y anula una exportada en la terminal
+        SUPABASE_DATABASE_URL: "",
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: String(mailcatcherSmtpPort),
+        SMTP_TLS: "false",
+        // Genera los enlaces de los correos y el origen permitido por CORS
+        FRONTEND_HOST: frontendUrl,
+      },
+    },
+    {
+      command: `bun run dev --port ${frontendPort} --strictPort --host 127.0.0.1`,
+      url: frontendUrl,
+      reuseExistingServer: false,
+      // Prioridad sobre frontend/.env, que apunta al backend de desarrollo
+      env: { VITE_API_URL: backendUrl },
+    },
+  ],
+})

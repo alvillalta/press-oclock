@@ -1,62 +1,41 @@
-import type { APIRequestContext } from "@playwright/test"
+import { type APIRequestContext, expect } from "@playwright/test"
+import { mailcatcherUrl } from "../config.ts"
 
 type Email = {
   id: number
   recipients: string[]
-  subject: string
 }
 
-async function findEmail({
-  request,
-  filter,
-}: {
-  request: APIRequestContext
-  filter?: (email: Email) => boolean
-}) {
-  const response = await request.get(`${process.env.MAILCATCHER_HOST}/messages`)
-
-  let emails = await response.json()
-
-  if (filter) {
-    emails = emails.filter(filter)
+async function fetchLastEmailTo(
+  request: APIRequestContext,
+  recipient: string,
+): Promise<Email | undefined> {
+  const response = await request.get(`${mailcatcherUrl}/messages`)
+  // Sin esto, un fallo de MailCatcher acabaría en el timeout con "No email received", que oculta la causa
+  if (!response.ok()) {
+    throw new Error(`MailCatcher responded with status ${response.status()}`)
   }
-
-  const email = emails[emails.length - 1]
-
-  if (email) {
-    return email as Email
-  }
-
-  return null
+  const emails: Email[] = await response.json()
+  // MailCatcher guarda cada destinatario entre < >
+  return emails
+    .filter((email) => email.recipients.includes(`<${recipient}>`))
+    .pop()
 }
 
-export function findLastEmail({
-  request,
-  filter,
-  timeout = 5000,
-}: {
-  request: APIRequestContext
-  filter?: (email: Email) => boolean
-  timeout?: number
-}) {
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(
-      () => reject(new Error("Timeout while trying to get latest email")),
-      timeout,
-    ),
-  )
-
-  const checkEmails = async () => {
-    while (true) {
-      const emailData = await findEmail({ request, filter })
-
-      if (emailData) {
-        return emailData
-      }
-      // Wait for 100ms before checking again
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-  }
-
-  return Promise.race([timeoutPromise, checkEmails()])
+export async function findLastEmailTo(
+  request: APIRequestContext,
+  recipient: string,
+): Promise<Email> {
+  let lastEmail: Email | undefined
+  await expect
+    .poll(
+      async () => {
+        lastEmail = await fetchLastEmailTo(request, recipient)
+        return lastEmail
+      },
+      { message: `No email received for ${recipient}` },
+    )
+    .toBeDefined()
+  // expect.poll solo termina con lastEmail definido, pero TypeScript no puede deducirlo
+  return lastEmail as Email
 }

@@ -1,4 +1,6 @@
-# FastAPI Project - Frontend
+# Press O'Clock - Frontend
+
+The Press O'Clock web interface: users read the mails ingested by the backend and ask questions about them, which the backend answers with its RAG system. Superusers also manage user accounts. The interface is in Spanish.
 
 The frontend is built with [Vite](https://vitejs.dev/), [React](https://reactjs.org/), [TypeScript](https://www.typescriptlang.org/), [TanStack Query](https://tanstack.com/query), [TanStack Router](https://tanstack.com/router) and [Tailwind CSS](https://tailwindcss.com/).
 
@@ -19,45 +21,25 @@ Notice that this live server is not running inside Docker, it's for local develo
 
 Check the file `package.json` to see other available options.
 
-### Removing the frontend
-
-If you are developing an API-only app and want to remove the frontend, you can do it easily:
-
-* Remove the `./frontend` directory.
-
-* In the `compose.yml` file, remove the whole service / section `frontend`.
-
-* In the `compose.override.yml` file, remove the whole service / section `frontend` and `playwright`.
-
-Done, you have a frontend-less (api-only) app. 🤓
-
----
-
-If you want, you can also remove the `FRONTEND` environment variables from:
-
-* `.env`
-* `./scripts/*.sh`
-
-But it would be only to clean them up, leaving them won't really have any effect either way.
-
 ## Generate Client
 
 ### Automatically
 
-* Activate the backend virtual environment.
-* From the top level project directory, run the script:
+From the top level project directory, run the script:
 
 ```bash
 bash ./scripts/generate-client.sh
 ```
 
-* Commit the changes.
+The script always reads `backend/tests/test.env` instead of the real `.env`, so it works without real API keys. That file sets `ENVIRONMENT=local`, so the generated client also includes `PrivateService`, which the end-to-end tests use. The `generate-frontend-sdk` pre-commit hook runs the same script. Variables exported in your terminal still take precedence over `test.env`: do not export `ENVIRONMENT` with another value when you generate the client.
+
+Commit the changes.
 
 ### Manually
 
 * Start the Docker Compose stack.
 
-* Download the OpenAPI JSON file from `http://localhost/api/openapi.json` and copy it to a new file `openapi.json` at the root of the `frontend` directory.
+* Download the OpenAPI JSON file from `http://localhost/api/openapi.json` and copy it to a new file `openapi.json` at the root of the `frontend` directory. The stack must run with `ENVIRONMENT=local`: otherwise the schema has no `/private` routes and the client loses `PrivateService`.
 
 * To generate the frontend client, run:
 
@@ -92,30 +74,42 @@ The frontend code is structured as follows:
 
 ## End-to-End Testing with Playwright
 
-The frontend includes initial end-to-end tests using Playwright. To run the tests, you need to have the Docker Compose stack running. Start the stack with the following command:
+Run the end-to-end tests from the repository root with:
 
 ```bash
-docker compose up -d --wait backend
+bash scripts/test-e2e.sh
+# Arguments are passed to Playwright, for example:
+bash scripts/test-e2e.sh --ui
+bash scripts/test-e2e.sh tests/login.spec.ts
 ```
 
-Then, you can run the tests with the following command:
+The HTML report is not opened automatically. After a run, open it from `frontend/` with `bunx playwright show-report`. It includes the trace of every failed test.
 
-```bash
-bunx playwright test
-```
+`bun run test` calls the same script and also passes its arguments to Playwright (for example `bun run test --ui`). Do not run `bunx playwright test` directly: it does not start the test database.
 
-You can also run your tests in UI mode to see the browser and interact with it running:
+**How they are isolated from the real `.env`:**
 
-```bash
-bunx playwright test --ui
-```
+* `scripts/test-e2e.sh` starts the disposable database (`db-test`) and a MailCatcher from `compose.test.yml` (profile `e2e`), and removes them when the tests finish.
+* `playwright.config.ts` starts its own backend on port `8001` and its own Vite on port `5174`. It never reuses a server it did not start: if one of those ports is already in use, the run stops with an error. The backend reads `backend/tests/test.env` through `TEST_ENV_FILE`.
+* Before running the migrations, `backend/scripts/prestart-e2e.sh` aborts if the database is not a local one ending in `_test`, with the same guard as the backend tests.
+* `frontend/tests/config.ts` reads the superuser credentials from `backend/tests/test.env`.
 
-To stop and remove the Docker Compose stack and clean the data created in tests, use the following command:
+The end-to-end tests share the test database with the backend tests: do not run both suites at the same time.
 
-```bash
-docker compose down -v
-```
+**Writing a new test:**
 
-To update the tests, navigate to the tests directory and modify the existing test files or add new ones as needed.
+* Each test creates its own random user and data. The suite runs in parallel (`fullyParallel`), and a normal user only sees their own mails and questions, so tests do not see each other's data.
+* Seed data through the `/private` endpoints (`createRandomUser`, `createMail` and `createQuestion` in `tests/utils/privateApi.ts`). Use the UI only for the flow the test is checking.
+* The superuser from `backend/tests/test.env` is shared by all tests: log in with it, but never change its password or its data.
+* Locate form fields with `getByLabel`. Use `getByRole` with the accessible name when the label has decorative content (the `*` of required fields in the admin forms), and `exact: true` when a name is part of another one (`Contraseña` and `Confirmar contraseña`).
+* Keep each test's assertions in the test itself, with `expect` (`toHaveURL`, `toBeVisible`...).
+* No test calls OpenAI or TypeSafe: responses that depend on them, like the RAG answer (`POST /api/questions/`), are mocked in the browser with Playwright's `page.route`.
+
+### Pending work
+
+* **CI:** the `Playwright Tests` workflow and the `playwright` service in `compose.override.yml` still use the old setup with the real `.env`. The workflow only runs when triggered manually from GitHub Actions, and the service only starts with `--profile e2e`.
+
+* **`.env` in CI:** `.github/workflows/playwright.yml` does not create a `.env` file, and `compose.yml` does not start without one.
+* **Re-enable the workflow:** add the `pull_request` trigger back to `.github/workflows/playwright.yml`, and use `main` if you add a `push` trigger.
 
 For more information on writing and running Playwright tests, refer to the official [Playwright documentation](https://playwright.dev/docs/intro).

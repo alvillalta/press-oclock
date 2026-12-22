@@ -8,7 +8,9 @@ from sqlmodel import Session
 from app.models import AugmentedChunksGroup, Chunk, SourceCitation
 
 
-@dataclass(frozen=True)  # frozen=True impide reasignar los atributos de la instancia desde el momento en el que se crea
+@dataclass(
+    frozen=True
+)  # frozen=True impide reasignar los atributos de la instancia desde el momento en el que se crea
 class RagAgentContext:
     session: Session
     user_id: UUID

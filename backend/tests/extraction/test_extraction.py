@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage
 
 from app.extraction import extraction
 from app.extraction.extraction import (
+    ExtractionDecodingError,
     ImageExtractionError,
     MarkItDownExtractionError,
     extract_file_text,
@@ -20,6 +21,33 @@ PPTX_MIME_TYPE = (
     "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 )
 XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "mime_type", ["text/plain", "text/markdown", "text/x-markdown"]
+)
+async def test_text_mime_types_share_the_same_extractor(mime_type: str) -> None:
+    assert (
+        await extract_file_text(mime_type, b"# Heading\n\nBody") == "# Heading\n\nBody"
+    )
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_strips_utf8_bom() -> None:
+    assert await extract_file_text("text/plain", b"\xef\xbb\xbfcontent") == "content"
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_rejects_invalid_utf8() -> None:
+    with pytest.raises(ExtractionDecodingError):
+        await extract_file_text("text/plain", b"\xff")
+
+
+@pytest.mark.anyio
+async def test_extract_file_text_rejects_unimplemented_mime_type() -> None:
+    with pytest.raises(ValueError, match="No text extraction flow implemented"):
+        await extract_file_text("application/zip", b"x")
 
 
 @pytest.mark.anyio
@@ -54,12 +82,11 @@ async def test_extract_file_text_describes_image_with_vision_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model, calls = _fake_vision_model(["  Una fotografía de una calle.  "])
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
     content = b"\x89PNG\r\n\x1a\nfoto"
 
     assert (
-        await extract_file_text("image/png", content)
-        == "Una fotografía de una calle."
+        await extract_file_text("image/png", content) == "Una fotografía de una calle."
     )
 
     request = calls[0]
@@ -74,7 +101,7 @@ async def test_extract_file_text_truncates_image_description_to_chunk_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model, _ = _fake_vision_model(["x" * 900])
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
 
     description = await extract_file_text("image/jpeg", b"foto")
 
@@ -94,7 +121,7 @@ async def test_vision_extraction_wraps_provider_failure_without_retrying(
         raise RuntimeError("provider unavailable")
 
     model = SimpleNamespace(ainvoke=ainvoke)
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
 
     with pytest.raises(
         ImageExtractionError, match="Image description extraction failed"

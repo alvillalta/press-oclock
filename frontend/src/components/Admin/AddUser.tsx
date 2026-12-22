@@ -12,7 +12,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -33,20 +32,27 @@ import { handleError } from "@/utils"
 
 const formSchema = z
   .object({
-    email: z.email({ message: "Invalid email address" }),
-    full_name: z.string().optional(),
+    email: z.email({ message: "Email no válido" }),
+    first_name: z
+      .string()
+      .max(255, { message: "El nombre no puede superar los 255 caracteres" })
+      .optional(),
+    last_name: z
+      .string()
+      .max(255, {
+        message: "Los apellidos no pueden superar los 255 caracteres",
+      })
+      .optional(),
     password: z
       .string()
-      .min(1, { message: "Password is required" })
-      .min(8, { message: "Password must be at least 8 characters" }),
-    confirm_password: z
-      .string()
-      .min(1, { message: "Please confirm your password" }),
+      .min(1, { message: "La contraseña es obligatoria" })
+      .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
+    confirm_password: z.string().min(1, { message: "Confirma la contraseña" }),
     is_superuser: z.boolean(),
     is_active: z.boolean(),
   })
   .refine((data) => data.password === data.confirm_password, {
-    message: "The passwords don't match",
+    message: "Las contraseñas no coinciden",
     path: ["confirm_password"],
   })
 
@@ -59,15 +65,16 @@ const AddUser = () => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       email: "",
-      full_name: "",
+      first_name: "",
+      last_name: "",
       password: "",
       confirm_password: "",
       is_superuser: false,
-      is_active: false,
+      is_active: true,
     },
   })
 
@@ -75,7 +82,7 @@ const AddUser = () => {
     mutationFn: (data: UserCreate) =>
       UsersService.createUser({ requestBody: data }),
     onSuccess: () => {
-      showSuccessToast("User created successfully")
+      showSuccessToast("Usuario creado correctamente")
       form.reset()
       setIsOpen(false)
     },
@@ -92,36 +99,34 @@ const AddUser = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="my-4">
-          <Plus className="mr-2" />
-          Add User
+        {/* Solo el icono, como el resto de acciones de la cabecera. En escritorio es lo primero
+            de la cabecera: el margen alinea el icono con el contenido de la página */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground lg:-ml-2.5"
+          aria-label="Añadir usuario"
+          title="Añadir usuario"
+        >
+          <Plus aria-hidden="true" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      {/* Sin descripción: Radix pide declararlo para no avisar en consola */}
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Add User</DialogTitle>
-          <DialogDescription>
-            Fill in the form below to add a new user to the system.
-          </DialogDescription>
+          <DialogTitle>Añadir usuario</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
-                name="email"
+                name="first_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Email <span className="text-destructive">*</span>
-                    </FormLabel>
+                    <FormLabel>Nombre</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Email"
-                        type="email"
-                        {...field}
-                        required
-                      />
+                      <Input type="text" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -130,12 +135,34 @@ const AddUser = () => {
 
               <FormField
                 control={form.control}
-                name="full_name"
+                name="last_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Apellidos</FormLabel>
                     <FormControl>
-                      <Input placeholder="Full name" type="text" {...field} />
+                      <Input type="text" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Email
+                      <span
+                        className="-ml-1.5 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input type="email" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -148,15 +175,16 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Set Password <span className="text-destructive">*</span>
+                      Contraseña
+                      <span
+                        className="-ml-1.5 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Password"
-                        type="password"
-                        {...field}
-                        required
-                      />
+                      <Input type="password" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -169,16 +197,16 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Confirm Password{" "}
-                      <span className="text-destructive">*</span>
+                      Confirmar contraseña
+                      <span
+                        className="-ml-1.5 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Password"
-                        type="password"
-                        {...field}
-                        required
-                      />
+                      <Input type="password" {...field} required />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -196,7 +224,7 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">Is superuser?</FormLabel>
+                    <FormLabel className="font-normal">Superusuario</FormLabel>
                   </FormItem>
                 )}
               />
@@ -212,7 +240,7 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">Is active?</FormLabel>
+                    <FormLabel className="font-normal">Activo</FormLabel>
                   </FormItem>
                 )}
               />
@@ -221,11 +249,11 @@ const AddUser = () => {
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
-                  Cancel
+                  Cancelar
                 </Button>
               </DialogClose>
               <LoadingButton type="submit" loading={mutation.isPending}>
-                Save
+                Guardar
               </LoadingButton>
             </DialogFooter>
           </form>

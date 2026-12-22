@@ -1,61 +1,84 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { type ReactNode, useId } from "react"
 
 import ChangePassword from "@/components/UserSettings/ChangePassword"
-import DeleteAccount from "@/components/UserSettings/DeleteAccount"
+import DeleteConfirmation from "@/components/UserSettings/DeleteConfirmation"
 import UserInformation from "@/components/UserSettings/UserInformation"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
-
-const tabsConfig = [
-  { value: "my-profile", title: "My profile", component: UserInformation },
-  { value: "password", title: "Password", component: ChangePassword },
-  { value: "danger-zone", title: "Danger zone", component: DeleteAccount },
-]
 
 export const Route = createFileRoute("/_layout/settings")({
   component: UserSettings,
   head: () => ({
     meta: [
       {
-        title: "Settings - FastAPI Template",
+        title: "Ajustes - Press O'Clock",
       },
     ],
   }),
 })
 
+interface SettingsSectionProps {
+  title: string
+  description: ReactNode
+  children: ReactNode
+}
+
+function SettingsSection({
+  title,
+  description,
+  children,
+}: SettingsSectionProps) {
+  const titleId = useId()
+
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-6 py-8">
+      <div className="flex flex-col gap-1">
+        <h2 id={titleId} className="text-lg font-medium">
+          {title}
+        </h2>
+        {/* break-words: un email largo no tiene espacios por los que partirse */}
+        <p className="break-words text-sm text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      {/* Los campos no necesitan todo el ancho de la columna */}
+      <div className="max-w-md">{children}</div>
+    </section>
+  )
+}
+
+// Una sola página con todas las secciones, en la misma columna centrada que una pregunta o un correo
 function UserSettings() {
   const { user: currentUser } = useAuth()
-  const finalTabs = currentUser?.is_superuser
-    ? tabsConfig.slice(0, 3)
-    : tabsConfig
 
   if (!currentUser) {
     return null
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">User Settings</h1>
-        <p className="text-muted-foreground">
-          Manage your account settings and preferences
-        </p>
+    <div className="mx-auto w-full max-w-3xl">
+      <h1 className="text-2xl font-medium">Ajustes</h1>
+      <div className="divide-y divide-border">
+        {/* El email no se puede cambiar: se muestra como texto, no como campo */}
+        <SettingsSection title="Perfil" description={currentUser.email}>
+          <UserInformation />
+        </SettingsSection>
+        <SettingsSection
+          title="Contraseña"
+          description="Introduce tu contraseña actual para continuar."
+        >
+          <ChangePassword />
+        </SettingsSection>
+        {/* El backend no permite que un superusuario elimine su propia cuenta */}
+        {!currentUser.is_superuser && (
+          <SettingsSection
+            title="Eliminar cuenta"
+            description="Se eliminarán tu cuenta y todos sus datos."
+          >
+            <DeleteConfirmation />
+          </SettingsSection>
+        )}
       </div>
-
-      <Tabs defaultValue="my-profile">
-        <TabsList>
-          {finalTabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.title}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {finalTabs.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value}>
-            <tab.component />
-          </TabsContent>
-        ))}
-      </Tabs>
     </div>
   )
 }

@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@theme {
+  --font-sans:
+    "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Archivo", ui-sans-serif, system-ui, sans-serif;
+}
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -23,6 +27,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -41,73 +48,51 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Paleta Press O'Clock: papel y tinta, con Aqua Splash como acento y semáforo
+   CMY para los estados */
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #50b5df;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: #50b5df;
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.922 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.922 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #50b5df;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: #50b5df;
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: #50b5df;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: #50b5df;
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #fefdfc;
+  --foreground: #0e0d0c;
+  --card: #fefdfc;
+  --card-foreground: #0e0d0c;
+  --popover: #fefdfc;
+  --popover-foreground: #0e0d0c;
+  --primary: #85ced1;
+  --primary-foreground: #0e0d0c;
+  --secondary: #f0eee9;
+  --secondary-foreground: #201f1d;
+  --muted: #f0eee9;
+  --muted-foreground: #6a6965;
+  --accent: #85ced1;
+  --accent-foreground: #201f1d;
+  --border: #e7e5df;
+  --input: #e7e5df;
+  --ring: #888681;
+  --success: #85ced1;
+  --destructive: #c8105c;
+  --destructive-foreground: #fbfaf8;
+  --destructive-text: #9b1247;
+  --success-surface: color-mix(in srgb, var(--success) 33%, var(--background));
+  --success-ink: #0d6165; /* No se llama --success-text porque Sonner ya usa ese nombre reservado */
+  --destructive-surface: color-mix(
+    in srgb,
+    var(--destructive) 14%,
+    var(--background)
+  );
+  --chart-1: #0e0d0c;
+  --chart-2: #85ced1;
+  --chart-3: #f5df4d;
+  --chart-4: #c8105c;
+  --chart-5: #888681;
+  --sidebar: #fbfaf8;
+  --sidebar-foreground: #0e0d0c;
+  --sidebar-primary: #e7e5df;
+  --sidebar-primary-foreground: #fbfaf8;
+  --sidebar-accent: #e7e5df;
+  --sidebar-accent-foreground: #201f1d;
+  --sidebar-border: #e7e5df;
+  --sidebar-ring: #888681;
 }
 
 @layer base {
@@ -116,6 +101,14 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
   }
   button,
   [role="button"] {

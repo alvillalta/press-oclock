@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
+import { Link as RouterLink } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -21,18 +22,18 @@ const formSchema = z
   .object({
     current_password: z
       .string()
-      .min(1, { message: "Password is required" })
-      .min(8, { message: "Password must be at least 8 characters" }),
+      .min(1, { message: "La contraseña es obligatoria" })
+      .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
     new_password: z
       .string()
-      .min(1, { message: "Password is required" })
-      .min(8, { message: "Password must be at least 8 characters" }),
+      .min(1, { message: "La contraseña es obligatoria" })
+      .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
     confirm_password: z
       .string()
-      .min(1, { message: "Password confirmation is required" }),
+      .min(1, { message: "Confirma la nueva contraseña" }),
   })
   .refine((data) => data.new_password === data.confirm_password, {
-    message: "The passwords don't match",
+    message: "Las contraseñas no coinciden",
     path: ["confirm_password"],
   })
 
@@ -55,7 +56,7 @@ const ChangePassword = () => {
     mutationFn: (data: UpdatePassword) =>
       UsersService.updatePasswordMe({ requestBody: data }),
     onSuccess: () => {
-      showSuccessToast("Password updated successfully")
+      showSuccessToast("Contraseña actualizada correctamente")
       form.reset()
     },
     onError: handleError.bind(showErrorToast),
@@ -66,26 +67,33 @@ const ChangePassword = () => {
   }
 
   return (
-    <div className="max-w-md">
-      <h3 className="text-lg font-semibold py-4">Change Password</h3>
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-        >
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="grid gap-4">
           <FormField
             control={form.control}
             name="current_password"
-            render={({ field, fieldState }) => (
+            render={({ field }) => (
               <FormItem>
-                <FormLabel>Current Password</FormLabel>
+                <div className="flex items-center">
+                  <FormLabel>
+                    Contraseña actual
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      *
+                    </span>
+                  </FormLabel>
+                  <RouterLink
+                    to="/recover-password"
+                    className="ml-auto text-sm underline-offset-4 hover:underline"
+                  >
+                    ¿Has olvidado tu contraseña?
+                  </RouterLink>
+                </div>
                 <FormControl>
-                  <PasswordInput
-                    data-testid="current-password-input"
-                    placeholder="••••••••"
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
+                  <PasswordInput aria-required={true} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -95,16 +103,19 @@ const ChangePassword = () => {
           <FormField
             control={form.control}
             name="new_password"
-            render={({ field, fieldState }) => (
+            render={({ field }) => (
               <FormItem>
-                <FormLabel>New Password</FormLabel>
+                <FormLabel>
+                  Nueva contraseña
+                  <span
+                    className="-ml-1.5 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    *
+                  </span>
+                </FormLabel>
                 <FormControl>
-                  <PasswordInput
-                    data-testid="new-password-input"
-                    placeholder="••••••••"
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
+                  <PasswordInput aria-required={true} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -114,32 +125,33 @@ const ChangePassword = () => {
           <FormField
             control={form.control}
             name="confirm_password"
-            render={({ field, fieldState }) => (
+            render={({ field }) => (
               <FormItem>
-                <FormLabel>Confirm Password</FormLabel>
+                <FormLabel>
+                  Confirmar nueva contraseña
+                  <span
+                    className="-ml-1.5 text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    *
+                  </span>
+                </FormLabel>
                 <FormControl>
-                  <PasswordInput
-                    data-testid="confirm-password-input"
-                    placeholder="••••••••"
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
+                  <PasswordInput aria-required={true} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <LoadingButton
-            type="submit"
-            loading={mutation.isPending}
-            className="self-start"
-          >
-            Update Password
-          </LoadingButton>
-        </form>
-      </Form>
-    </div>
+          <div>
+            <LoadingButton type="submit" loading={mutation.isPending}>
+              Actualizar contraseña
+            </LoadingButton>
+          </div>
+        </div>
+      </form>
+    </Form>
   )
 }
 

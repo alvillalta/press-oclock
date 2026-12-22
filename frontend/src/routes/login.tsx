@@ -23,11 +23,11 @@ import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 
 const formSchema = z.object({
-  username: z.email(),
+  username: z.email({ message: "Email no válido" }),
   password: z
     .string()
-    .min(1, { message: "Password is required" })
-    .min(8, { message: "Password must be at least 8 characters" }),
+    .min(1, { message: "La contraseña es obligatoria" })
+    .min(8, { message: "La contraseña debe tener al menos 8 caracteres" }),
 }) satisfies z.ZodType<AccessToken>
 
 type FormData = z.infer<typeof formSchema>
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       {
-        title: "Log In - Press O'Clock",
+        title: "Iniciar sesión - Press O'Clock",
       },
     ],
   }),
@@ -54,7 +54,7 @@ function Login() {
   const { loginMutation } = useAuth()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       username: "",
@@ -75,7 +75,7 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Inicio de sesión</h1>
+            <h1 className="text-2xl font-medium">Iniciar sesión</h1>
           </div>
 
           <div className="grid gap-4">
@@ -84,16 +84,19 @@ function Login() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>
+                    Email
+                    <span
+                      className="-ml-1.5 text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      *
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      data-testid="email-input"
-                      placeholder="usuario@ejemplo.com"
-                      type="email"
-                      {...field}
-                    />
+                    <Input type="email" aria-required={true} {...field} />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -104,28 +107,36 @@ function Login() {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
-                    <FormLabel>Contraseña</FormLabel>
+                    <FormLabel>
+                      Contraseña
+                      <span
+                        className="-ml-1.5 text-muted-foreground"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                    </FormLabel>
                     <RouterLink
                       to="/recover-password"
                       className="ml-auto text-sm underline-offset-4 hover:underline"
                     >
-                      ¿Olvidaste tu contraseña?
+                      ¿Has olvidado tu contraseña?
                     </RouterLink>
                   </div>
                   <FormControl>
-                    <PasswordInput
-                      data-testid="password-input"
-                      placeholder="Contraseña"
-                      {...field}
-                    />
+                    <PasswordInput aria-required={true} {...field} />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
 
-            <LoadingButton type="submit" loading={loginMutation.isPending}>
-              Log In
+            <LoadingButton
+              type="submit"
+              className="w-full"
+              loading={loginMutation.isPending}
+            >
+              Iniciar sesión
             </LoadingButton>
           </div>
 

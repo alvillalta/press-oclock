@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session
 
@@ -13,8 +13,8 @@ logger = get_logger(__name__)
 
 class StorageCleanupService:
     def __init__(
-        self, 
-        session: Session, 
+        self,
+        session: Session,
         storage: AttachmentStorage | None = None,
         limit: int = 100,
         max_attempts: int = 3,
@@ -26,7 +26,7 @@ class StorageCleanupService:
 
     async def cleanup_expired_ingestions(self) -> int:
         """Borra los mail_stage caducados de todos los usuarios y encola sus adjuntos para limpieza."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         receiving_before = now - timedelta(hours=settings.MAIL_STAGE_RETENTION_HOURS)
         completed_before = now - timedelta(days=settings.MAIL_STAGE_RETENTION_DAYS)
         stages = crud.get_expired_mail_stages(
@@ -47,18 +47,17 @@ class StorageCleanupService:
         cursor_id = None
         # El bucle es infinito para procesar por lotes (limit) hasta que lo corta un break (cuando ya no queda nada)
         while True:
-            # El filtro attempt_count < max_attempts excluye los venenos
             cleanup_records = crud.get_pending_storage_cleanup(
                 session=self.session,
                 limit=self.limit,
                 max_attempts=self.max_attempts,
-                after_created_at=cursor_created_at,  
+                after_created_at=cursor_created_at,
                 after_id=cursor_id,
             )
             if not cleanup_records:
                 break
 
-            # Captura created_at y id del último elemento de cleanup_records como variables locales antes del commit() para poder enviarlos como referencia a la consulta a db cuando se vuelva a iniciar el bucle 
+            # Captura created_at y id del último elemento de cleanup_records como variables locales antes del commit() para poder enviarlos como referencia a la consulta a db cuando se vuelva a iniciar el bucle
             cursor_created_at = cleanup_records[-1].created_at
             cursor_id = cleanup_records[-1].id
 
@@ -77,17 +76,23 @@ class StorageCleanupService:
                 continue
 
             for record in cleanup_records:
-                crud.delete_storage_cleanup_record(session=self.session, cleanup_record=record)
+                crud.delete_storage_cleanup_record(
+                    session=self.session, cleanup_record=record
+                )
             self.session.commit()
             processed += len(cleanup_records)
         return processed
 
-    async def _register_batch_failure(self, cleanup_records: list[StorageCleanup]) -> int:
+    async def _register_batch_failure(
+        self, cleanup_records: list[StorageCleanup]
+    ) -> int:
         """Aísla el fallo de un lote reintentando cada registro por separado."""
         removed = 0
         for record in cleanup_records:
             try:
-                await self.storage.remove([record.storage_path])  # Lista de un solo elemento
+                await self.storage.remove(
+                    [record.storage_path]
+                )  # Lista de un solo elemento
             except Exception as exc:
                 record.attempt_count += 1
                 record.last_error = str(exc)[:1000]
@@ -100,8 +105,10 @@ class StorageCleanupService:
                         record.last_error,
                     )
             # Cuando else va junto a try/except se ejecuta solo si el try terminó sin ninguna excexpción (se separan los errores de borrado en la db de borrado en Supabase Storage)
-            else:  
-                crud.delete_storage_cleanup_record(session=self.session, cleanup_record=record)
+            else:
+                crud.delete_storage_cleanup_record(
+                    session=self.session, cleanup_record=record
+                )
                 removed += 1
         self.session.commit()
         return removed

@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any, TypeAlias
+from typing import Any
 from uuid import UUID
 
 from sqlmodel import Session, col, select
@@ -9,25 +9,25 @@ from app.models import Attachment, AugmentedChunksGroup, Mail
 
 logger = get_logger(__name__)
 
-# Hacer TypedDict por cada fuente añadiría complejidad innecesaria
-SourceDetails: TypeAlias = dict[str, Any]
+# type es la nueva manera de referirse a los TypeAlias desde Python 3.12 
+type SourceDetails = dict[str, Any]
 # Callable define la firma para llamar a las funciones encargadas de los metadatos según origin
-SourceDetailsLoader: TypeAlias = Callable[[Session, list[UUID]], dict[UUID, SourceDetails]]
+type SourceDetailsLoader = Callable[[Session, list[UUID]], dict[UUID, SourceDetails]]
 
 
 def _load_mail_details(
     session: Session, source_ids: list[UUID]
-) -> dict[UUID, SourceDetails]:  # diccionario con CLAVE: source_id -> VALOR: SourceDetails
-    query = (
-        select(Mail)
-        .where(col(Mail.source_id).in_(source_ids))
-    )
+) -> dict[
+    UUID, SourceDetails
+]:  # diccionario con CLAVE: source_id -> VALOR: SourceDetails
+    query = select(Mail).where(col(Mail.source_id).in_(source_ids))
     mails = list(session.exec(query).all())
     return {
         mail.source_id: {
             "mail_id": mail.id,
             "subject": mail.subject,
-            "sender": str(mail.sender),
+            "sender_name": mail.sender_name,
+            "sender_email": str(mail.sender_email),
             "received_at": mail.received_at,
         }
         for mail in mails
@@ -49,9 +49,10 @@ def _load_attachment_details(
             "attachment_id": attachment.id,
             "filename": attachment.filename,
             "mime_type": attachment.mime_type,
-            # Abajo las propiedades de Mail que se incluyen dentro de la instancia de attachment a devolver al LLM o para pintar en frontend
+            # Abajo las propiedades de Mail que se incluyen dentro de la instancia de attachment para la interpretación del LLM
             "subject": mail.subject,
-            "sender": str(mail.sender),
+            "sender_name": mail.sender_name,
+            "sender_email": str(mail.sender_email),
             "received_at": mail.received_at,
         }
         for attachment, mail in attachments
@@ -105,5 +106,3 @@ def get_metadata(
         }
         for group in augmented_chunk_groups
     ]
-
-

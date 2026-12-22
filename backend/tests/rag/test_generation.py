@@ -26,7 +26,7 @@ def test_format_augmented_context_includes_metadata_and_content() -> None:
             "mail_id": mail_id,
             "subject": "Asunto",
             "received_at": received_at,
-            "sender": None,
+            "sender_email": None,
         },
         "chunk_list": [
             make_chunk(source_id, 1, "Primer chunk."),
@@ -41,7 +41,7 @@ def test_format_augmented_context_includes_metadata_and_content() -> None:
     assert f"Mail Id: {mail_id}" in context
     assert "Subject: Asunto" in context
     assert f"Received At: {received_at.isoformat()}" in context
-    assert "Sender: (sin datos)" in context
+    assert "Sender Email: (sin datos)" in context
     assert "Content: Primer chunk.\nSegundo chunk." in context
 
 

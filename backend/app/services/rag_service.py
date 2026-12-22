@@ -4,7 +4,7 @@ from sqlmodel import Session
 
 from app.core.logging import get_logger
 from app.crud import create_question
-from app.models import Question, QuestionBase, QuestionCreate
+from app.models import Question, QuestionCreate
 from app.rag.rag_agent import RagAgentService
 
 logger = get_logger(__name__)
@@ -14,9 +14,7 @@ class RagService:
     def __init__(self, session: Session):
         self.session = session
 
-    async def rag_answer(
-        self, question_in: QuestionBase, user_id: UUID
-    ) -> Question:
+    async def rag_answer(self, question_in: str, user_id: UUID) -> Question:
         """
         Responde a una pregunta utilizando el agente RAG de la aplicación.
         """

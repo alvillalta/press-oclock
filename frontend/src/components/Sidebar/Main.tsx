@@ -20,12 +20,12 @@ interface MainProps {
   items: Item[]
 }
 
-export function Main({ items }: MainProps) {
+// Lo que hace cualquier enlace de la sidebar además de navegar. Ir a "/" no desmonta la vista de inicio
+// si ya se está en ella (con una pregunta abierta, solo cambia la URL), así que hay que pedirle que se vacíe
+export function useSidebarNavigation() {
   const { isMobile, setOpenMobile } = useSidebar()
-  const router = useRouterState()
-  const currentPath = router.location.pathname
 
-  const handleMenuClick = (path: string) => {
+  return (path: string) => {
     if (path === "/") {
       window.dispatchEvent(new Event("dashboard-reset"))
     }
@@ -34,21 +34,29 @@ export function Main({ items }: MainProps) {
       setOpenMobile(false)
     }
   }
+}
+
+export function Main({ items }: MainProps) {
+  const handleMenuClick = useSidebarNavigation()
+  const router = useRouterState()
+  const currentPath = router.location.pathname
+  // Con una pregunta abierta, la fila marcada es la de la pregunta y no "Nueva búsqueda"
+  const hasOpenQuestion =
+    "questionId" in router.location.search &&
+    Boolean(router.location.search.questionId)
 
   return (
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
-            const isActive = currentPath === item.path
+            const isActive =
+              currentPath === item.path &&
+              !(item.path === "/" && hasOpenQuestion)
 
             return (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  isActive={isActive}
-                  asChild
-                >
+                <SidebarMenuButton isActive={isActive} asChild>
                   <RouterLink
                     to={item.path}
                     onClick={() => handleMenuClick(item.path)}

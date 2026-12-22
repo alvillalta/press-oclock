@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import login, private, users, mails, utils, questions
+from app.api.routes import login, mails, private, questions, users, utils
 from app.core.config import settings
 
 api_router = APIRouter()

@@ -29,10 +29,9 @@ def create_random_user(db: Session) -> User:
 def authentication_token_from_email(
     *, client: TestClient, email: str, db: Session
 ) -> dict[str, str]:
-    """
-    Return a valid token for the user with given email.
+    """Devuelve las cabeceras de autenticación del usuario con ese email.
 
-    If the user doesn't exist it is created first.
+    Si no existe lo crea, y si existe le pone una contraseña aleatoria nueva para poder iniciar sesión.
     """
     password = random_lower_string()
     user = crud.get_user_by_email(session=db, email=email)

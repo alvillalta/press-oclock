@@ -135,7 +135,7 @@ Copy the content and use that as password / secret key. And run that again to ge
 
 ### Required Environment Variables
 
-Set the `ENVIRONMENT`, by default `local` (for development), but when deploying to a server you would put something like `staging` or `production`:
+Set the `ENVIRONMENT`. It has no default value: the backend does not start without it. Use `local` only for development, because it mounts the unauthenticated `/private` routes. When deploying to a server, set it to `staging` or `production`:
 
 ```bash
 export ENVIRONMENT=production

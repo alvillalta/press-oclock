@@ -91,13 +91,14 @@ class MailIngestionService:
 
         # Primer filtro rápido para bloquear correos sin leer sus adjuntos
         triage_decision = await self.triage_service.screen_mail(
-            sender=mail_in.sender,
+            sender_email=mail_in.sender_email,
+            sender_name=mail_in.sender_name,
             subject=mail_in.subject,
             body=mail_in.body,
         )
 
         # Asignación de una expresión booleana True/False a evaluar posteriormente
-        blocked = triage_decision.status == "blocked"  
+        blocked = triage_decision.status == "blocked"
 
         if blocked:
             logger.info(
@@ -126,14 +127,11 @@ class MailIngestionService:
 
         # Carga del resumen de adjuntos omitidos si el correo se ha bloqueado (l)
         omitted_attachment_summary: list[dict[str, str]] = [
-            {
-                "external_id": external_id, 
-                "reason": "mail_triage_blocked"
-            }
+            {"external_id": external_id, "reason": "mail_triage_blocked"}
             for external_id in attachment_external_ids
-            if blocked 
+            if blocked
         ]
-        
+
         finalized_mail_result = await self.finalize_ingestion(
             ingestion_id=ingestion_id,
             user_id=user_id,
@@ -179,7 +177,7 @@ class MailIngestionService:
 
         existing_mail = self.session.exec(
             select(Mail).where(
-                Mail.user_id == user_id, 
+                Mail.user_id == user_id,
                 Mail.external_id == mail_in.external_id,
             )
         ).first()
@@ -255,7 +253,10 @@ class MailIngestionService:
                 AttachmentStage.external_id == external_id,
             )
         ).first()
-        if (existing_attachment_stage is not None and existing_attachment_stage.status != "pending"):
+        if (
+            existing_attachment_stage is not None
+            and existing_attachment_stage.status != "pending"
+        ):
             return public_attachment_stage(existing_attachment_stage)
 
         # Construcción de attachment_stage si no existe (podría tener status pendiente si no)
@@ -267,7 +268,8 @@ class MailIngestionService:
             attachment_stage = AttachmentStage(
                 mail_stage_id=ingestion_id,
                 external_id=external_id,
-                filename=safe_filename or "attachment",  # Se guarda así pero las comprobaciones del tipo de archivo se hacen con el filename que entra como argumento en la función
+                filename=safe_filename
+                or "attachment",  # Se guarda así pero las comprobaciones del tipo de archivo se hacen con el filename que entra como argumento en la función
                 mime_type=(mime_type or "application/octet-stream")[:255],
                 size_bytes=measured_size,
                 status="pending",
@@ -281,8 +283,7 @@ class MailIngestionService:
 
         # Comprobaciones de tamaño
         total_too_large = (
-            mail_stage.total_size_bytes > settings.MAIL_ATTACHMENT_MAX_BYTES
-            or oversize
+            mail_stage.total_size_bytes > settings.MAIL_ATTACHMENT_MAX_BYTES or oversize
         )
         # Omite attachment_stage si no cumple las condiciones anteriores
         if unsupported_reason is not None or total_too_large:
@@ -376,10 +377,7 @@ class MailIngestionService:
         if attachment_stage is None:
             # El stage podría borrarse de forma muy improbable, por ejemplo, si el servidor se estropease y el servicio de cleanup limpiase el stage al volver, si se borrase el mail padre, etc.
             # Pero la subida ya se completó, así que se encola el objeto para no dejarlo huérfano en Supabase
-            crud.create_storage_cleanup(
-                session=self.session, 
-                storage_path=storage_path
-            )
+            crud.create_storage_cleanup(session=self.session, storage_path=storage_path)
             self.session.commit()
             raise MailIngestionError("Attachment stage disappeared during upload")
         attachment_stage.status = "stored"
@@ -394,7 +392,7 @@ class MailIngestionService:
         ingestion_id: UUID,
         user_id: UUID,
         *,  # Separador de argumentos principales de la dependencia opcional
-        omitted_attachment_summary: list[dict[str, str]] = [],
+        omitted_attachment_summary: list[dict[str, str]] | None = None,
     ) -> FinalizedMailResult:
         logger.info("Setting up mail and attachments from staging")
 
@@ -424,7 +422,8 @@ class MailIngestionService:
             external_id = stage.external_id
             mail_in = MailCreate(
                 subject=stage.subject,
-                sender=stage.sender,
+                sender_email=stage.sender_email,
+                sender_name=stage.sender_name,
                 received_at=stage.received_at,
                 body=stage.body,
                 external_id=external_id,
@@ -462,7 +461,7 @@ class MailIngestionService:
                 if storage_path is None:
                     raise MailIngestionError(
                         "Attachment stage has no storage path despite being stored"
-                    )   
+                    )
                 attachment_source = crud.create_source(
                     session=self.session, origin="attachment", user_id=user_id
                 )
@@ -499,7 +498,9 @@ class MailIngestionService:
                 )
 
             stage.status = "completed"
-            stage.mail_id = db_mail.id  # Establece la relación Foreign Key con el Mail recién creado
+            stage.mail_id = (
+                db_mail.id
+            )  # Establece la relación Foreign Key con el Mail recién creado
             # Mete los attachments omitidos en el resumen de mail_stage y borra todos los attachment_stage
             stage.result_summary = {
                 "stored_count": len(stored_attachments),
@@ -512,9 +513,7 @@ class MailIngestionService:
             self.session.commit()
             self.session.refresh(db_mail)
             logger.info("Mail ingestion OK")
-            return FinalizedMailResult(
-                mail_id=db_mail.id, finalized_in_this_call=True
-            )
+            return FinalizedMailResult(mail_id=db_mail.id, finalized_in_this_call=True)
         except IntegrityError:
             # Salta si se está creando un correo duplicado para evitar concurrencia (UniqueConstraint de Mail al hacer flush())
             self.session.rollback()

@@ -3,7 +3,6 @@
 set -e
 set -x
 
-mypy app
-ty check app
-ruff check app
-ruff format app --check
+mypy app tests
+ruff check app tests
+ruff format app tests --check

@@ -24,7 +24,9 @@ class MailProcessingService:
         if mail is None:
             raise LookupError("Mail not found")
 
-        body = mail.body or ""  # body puede guardarse como None en db y strip() no acepta ese tipo
+        body = (
+            mail.body or ""
+        )  # body puede guardarse como None en db y strip() no acepta ese tipo
         if not body.strip():
             return
 
