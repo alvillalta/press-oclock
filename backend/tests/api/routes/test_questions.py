@@ -212,6 +212,48 @@ def test_create_question_embedding_mismatch_returns_502(
     assert received_questions == ["What is in my inbox?"]
 
 
+def test_create_question_accepts_question_at_max_length(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    received_questions: list[str] = []
+
+    # Corta tras la validación: basta con saber que la pregunta llega al servicio
+    class FailingRagService:
+        def __init__(self, session: object) -> None:
+            self.session = session
+
+        async def rag_answer(self, *, question_in: str, user_id: uuid.UUID) -> None:
+            received_questions.append(question_in)
+            raise RuntimeError("Agent execution failed")
+
+    monkeypatch.setattr("app.api.routes.questions.RagService", FailingRagService)
+    question = "x" * 25000
+
+    response = client.post(
+        f"{settings.API_STR}/questions/",
+        headers=normal_user_token_headers,
+        json={"question": question},
+    )
+
+    assert response.status_code == 503
+    assert received_questions == [question]
+
+
+def test_create_question_rejects_question_over_max_length(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    response = client.post(
+        f"{settings.API_STR}/questions/",
+        headers=normal_user_token_headers,
+        json={"question": "x" * 25001},
+    )
+
+    assert response.status_code == 422
+
+
 def test_create_question_rejects_question_in_query(
     client: TestClient,
     normal_user_token_headers: dict[str, str],

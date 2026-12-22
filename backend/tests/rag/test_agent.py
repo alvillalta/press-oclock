@@ -170,7 +170,8 @@ def test_agent_model_is_configured_for_tool_calls(
     finally:
         openai_client.get_agent_model.cache_clear()
 
-    assert model.temperature == 0.1
+    assert model.model_name == "gpt-6-luna"
+    assert model.temperature is None
     assert model.max_retries == 1
     assert model.request_timeout == 45.0
     assert model.model_kwargs["parallel_tool_calls"] is False

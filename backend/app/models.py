@@ -446,7 +446,7 @@ class QuestionBase(SQLModel):
     # Field no admite strip_whitespace, así que el recorte va en las restricciones de Annotated, que simplemente envuelve la declaración de un tipo
     question: Annotated[str, StringConstraints(strip_whitespace=True)] = Field(
         min_length=1,
-        max_length=800,
+        max_length=25000,
     )
 
 

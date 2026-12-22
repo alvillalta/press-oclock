@@ -285,12 +285,6 @@ export type LoginResetPasswordData = {
 
 export type LoginResetPasswordResponse = (Message);
 
-export type LoginRecoverPasswordHtmlContentData = {
-    email: string;
-};
-
-export type LoginRecoverPasswordHtmlContentResponse = (string);
-
 export type MailsReadMailsData = {
     limit?: number;
     skip?: number;
@@ -303,12 +297,6 @@ export type IngestMailData = {
 };
 
 export type IngestMailResponse = (MailStagePublic);
-
-export type DeleteMailsData = {
-    requestBody: MailsDelete;
-};
-
-export type DeleteMailsResponse = (Message);
 
 export type MailsReadMailData = {
     id: string;
@@ -329,6 +317,12 @@ export type MailsReadAttachmentSignedUrlData = {
 };
 
 export type MailsReadAttachmentSignedUrlResponse = (AttachmentSignedUrl);
+
+export type DeleteMailsData = {
+    requestBody: MailsDelete;
+};
+
+export type DeleteMailsResponse = (Message);
 
 export type PrivateCreateUserData = {
     requestBody: PrivateUserCreate;

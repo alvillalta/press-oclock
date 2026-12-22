@@ -378,6 +378,35 @@ def test_update_password_me_same_password_error(
     )
 
 
+def test_register_user_sends_welcome_email(client: TestClient) -> None:
+    email = random_email()
+    data = {"email": email, "password": random_lower_string(), "first_name": "Ana"}
+    # La ruta solo envía el correo si hay SMTP configurado; send_email se parchea donde la ruta lo importa
+    with (
+        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("app.api.routes.users.send_email") as send_email,
+    ):
+        r = client.post(f"{settings.API_STR}/users/signup", json=data)
+
+    assert r.status_code == 200
+    send_email.assert_called_once()
+    assert send_email.call_args.kwargs["email_to"] == email
+    assert send_email.call_args.kwargs["subject"] == "Tu cuenta está lista"
+    assert "Hola, Ana." in send_email.call_args.kwargs["html_content"]
+
+
+def test_register_user_without_smtp_skips_email(client: TestClient) -> None:
+    data = {"email": random_email(), "password": random_lower_string()}
+    with (
+        patch("app.core.config.settings.SMTP_HOST", None),
+        patch("app.api.routes.users.send_email") as send_email,
+    ):
+        r = client.post(f"{settings.API_STR}/users/signup", json=data)
+
+    assert r.status_code == 200
+    send_email.assert_not_called()
+
+
 def test_register_user(client: TestClient, db: Session) -> None:
     email = random_email()
     password = random_lower_string()

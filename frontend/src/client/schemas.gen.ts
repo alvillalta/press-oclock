@@ -632,7 +632,7 @@ export const PrivateQuestionCreateSchema = {
     properties: {
         question: {
             type: 'string',
-            maxLength: 800,
+            maxLength: 25000,
             minLength: 1,
             title: 'Question'
         },
@@ -715,7 +715,7 @@ export const QuestionBaseSchema = {
     properties: {
         question: {
             type: 'string',
-            maxLength: 800,
+            maxLength: 25000,
             minLength: 1,
             title: 'Question'
         }
@@ -729,7 +729,7 @@ export const QuestionPublicSchema = {
     properties: {
         question: {
             type: 'string',
-            maxLength: 800,
+            maxLength: 25000,
             minLength: 1,
             title: 'Question'
         },

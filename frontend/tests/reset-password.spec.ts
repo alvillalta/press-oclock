@@ -21,7 +21,7 @@ test("User can reset password successfully using the link", async ({
   await page.goto(`${mailcatcherUrl}/messages/${recoveryEmail.id}.html`)
 
   const url = await page
-    .getByRole("link", { name: "Reset password" })
+    .getByRole("link", { name: "Restablecer contraseña" })
     .getAttribute("href")
   if (!url) {
     throw new Error("Reset password link not found in the email")

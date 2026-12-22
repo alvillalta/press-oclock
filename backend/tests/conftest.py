@@ -37,7 +37,7 @@ from tests.utils.utils import get_superuser_token_headers
 
 # Se parchean donde la app las usa: parchear el módulo que las define no afectaría a quien ya las importó
 EXTERNAL_CLIENT_ENTRY_POINTS = (
-    "app.extraction.extraction.get_chat_model",
+    "app.extraction.extraction.get_image_analysis_model",
     "app.rag.embedding.get_embeddings_model",
     "app.rag.rag_agent.get_agent_model",
     "app.integrations.attachment_storage.get_supabase_storage_client",

@@ -7,7 +7,7 @@ from io import BytesIO
 from langchain_core.messages import HumanMessage, SystemMessage
 from markitdown import MarkItDown, StreamInfo
 
-from app.integrations.openai_client import get_chat_model
+from app.integrations.openai_client import get_image_analysis_model
 
 # Función que recibe mime_type y bytes y devuelve texto de forma asíncrona
 type Extractor = Callable[[str, bytes], Awaitable[str]]
@@ -104,7 +104,7 @@ async def _extract_with_vision(mime_type: str, content: bytes) -> str:
     ]
 
     try:
-        response = await get_chat_model().ainvoke(
+        response = await get_image_analysis_model().ainvoke(
             messages
         )  # ainvoke sirve para invocar el modelo de forma asíncrona y realizar otras tareas mientras tanto
     except Exception as exc:

@@ -12,12 +12,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <Logo variant="full" className="h-18" asLink={false} />
       </div>
       <div className="flex flex-col gap-4 p-6 md:p-10">
-        {/* Sin el panel lateral (móvil y tablet), la marca va anclada arriba: isotipo y debajo el logotipo,
-            centrados. Fuera del bloque que se centra, para que no cambie de sitio con la altura de cada
-            formulario. El padding inferior guarda la separación si el formulario no cabe y hay scroll */}
-        <div className="flex flex-col items-center gap-4 pt-8 pb-8 lg:hidden">
-          <Logo variant="icon" asLink={false} decorative className="size-14" />
-          <Logo variant="text" asLink={false} className="h-5" />
+        {/* Sin el panel lateral (móvil y tablet), la marca va anclada arriba: el imagotipo, centrado. Fuera
+            del bloque que se centra, para que no cambie de sitio con la altura de cada formulario. El padding
+            inferior guarda la separación si el formulario no cabe y hay scroll */}
+        <div className="flex justify-center pt-4 pb-6 md:pt-8 md:pb-8 lg:hidden">
+          <Logo variant="full" asLink={false} className="h-12 md:h-14" />
         </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">{children}</div>

@@ -82,7 +82,7 @@ async def test_extract_file_text_describes_image_with_vision_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model, calls = _fake_vision_model(["  Una fotografía de una calle.  "])
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
     content = b"\x89PNG\r\n\x1a\nfoto"
 
     assert (
@@ -101,7 +101,7 @@ async def test_extract_file_text_truncates_image_description_to_chunk_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     model, _ = _fake_vision_model(["x" * 900])
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
 
     description = await extract_file_text("image/jpeg", b"foto")
 
@@ -121,7 +121,7 @@ async def test_vision_extraction_wraps_provider_failure_without_retrying(
         raise RuntimeError("provider unavailable")
 
     model = SimpleNamespace(ainvoke=ainvoke)
-    monkeypatch.setattr(extraction, "get_chat_model", lambda: model)
+    monkeypatch.setattr(extraction, "get_image_analysis_model", lambda: model)
 
     with pytest.raises(
         ImageExtractionError, match="Image description extraction failed"

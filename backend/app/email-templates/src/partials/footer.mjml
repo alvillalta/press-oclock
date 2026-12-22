@@ -1,0 +1,5 @@
+<mj-section padding="24px 0 40px">
+  <mj-column>
+    <mj-text mj-class="note" padding="0">{{ project_name }}</mj-text>
+  </mj-column>
+</mj-section>

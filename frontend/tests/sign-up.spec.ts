@@ -8,6 +8,9 @@ test("Sign up and log in with the new account", async ({ page }) => {
   const password = randomPassword()
 
   await signUpNewUser(page, "Test", "User", email, password)
+  await expect(
+    page.getByText("Te has registrado correctamente. Ya puedes iniciar sesión"),
+  ).toBeVisible()
   await logInUser(page, email, password)
 
   await expect(page.getByTestId("user-menu")).toContainText(email)

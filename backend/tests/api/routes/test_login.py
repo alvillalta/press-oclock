@@ -60,7 +60,10 @@ def test_recovery_password(
 ) -> None:
     email = settings.EMAIL_TEST_USER
     # Se parchea donde la ruta lo importa: parchear app.utils.send_email no la afectaría
-    with patch("app.api.routes.login.send_email") as send_email:
+    with (
+        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
         r = client.post(
             f"{settings.API_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
@@ -68,7 +71,7 @@ def test_recovery_password(
 
     assert r.status_code == 200
     assert r.json() == {
-        "message": "Si ese email está registrado, hemos enviado un enlace para recuperar la contraseña"
+        "message": "Si ese email está registrado, te hemos enviado un enlace para recuperar la contraseña"
     }
     send_email.assert_called_once()
     assert send_email.call_args.kwargs["email_to"] == email
@@ -79,7 +82,10 @@ def test_recovery_password_user_not_exists(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     email = "jVgQr@example.com"
-    with patch("app.api.routes.login.send_email") as send_email:
+    with (
+        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
         r = client.post(
             f"{settings.API_STR}/password-recovery/{email}",
             headers=normal_user_token_headers,
@@ -88,8 +94,25 @@ def test_recovery_password_user_not_exists(
     # Mismo 200 y mismo mensaje que si existiera, para no revelar qué emails están registrados
     assert r.status_code == 200
     assert r.json() == {
-        "message": "Si ese email está registrado, hemos enviado un enlace para recuperar la contraseña"
+        "message": "Si ese email está registrado, te hemos enviado un enlace para recuperar la contraseña"
     }
+    send_email.assert_not_called()
+
+
+def test_recovery_password_emails_disabled(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    email = settings.EMAIL_TEST_USER
+    with (
+        patch("app.core.config.settings.SMTP_HOST", None),
+        patch("app.api.routes.login.send_email") as send_email,
+    ):
+        r = client.post(
+            f"{settings.API_STR}/password-recovery/{email}",
+            headers=normal_user_token_headers,
+        )
+
+    assert r.status_code == 503
     send_email.assert_not_called()
 
 
